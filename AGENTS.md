@@ -16,7 +16,7 @@
   - `115年直轄市山地原住民區民代表/`（4 檔，內層 `直轄市山地原住民區民代表/`）
   - `115年村里長/`（22 檔，內層 `村里長/`）
 - `output/`：產出之查核報告（`summary_report.md`、`reports/<類別>.md`、`all_anomalies.csv`）。
-- `docs/`：純靜態、零外部 CDN 依賴的公民科技資訊網站（`index.html`、`styles.css`、`app.js`、`report_data.js`），可直接雙擊 `file://` 開啟或部署至 GitHub Pages。
+- `docs/`：純靜態、零外部 CDN 依賴的公民科技資訊網站（`index.html`、`styles.css`、`app.js`、`report_data.js`），可直接雙擊 `file://` 開啟，並部署至 GitHub Pages（`https://abc0922001.github.io/2026ElectionAnalysis/`）。
 
 ## 2. 開發與驗證命令
 
