@@ -8,7 +8,7 @@
 #   "tabulate>=0.9",
 # ]
 # ///
-"""115年9大類選舉（100檔）投開票所數據查核與白話報告產出腳本。
+"""115年9大類選舉（100檔）投開票所資料查核與白話報告產出腳本。
 
 執行方式：
     uv run audit_elections.py
@@ -71,6 +71,19 @@ FORBIDDEN_REPORT_TERMS = [
     "TIME_",
     "DIGIT_",
     "is_small_sample",
+    "數據",
+    "視頻",
+    "軟件",
+    "硬件",
+    "信息",
+    "服務器",
+    "算法",
+    "屏幕",
+    "打印",
+    "網絡",
+    "操作系統",
+    "內存",
+    "人工智能",
 ]
 
 
@@ -1561,7 +1574,7 @@ def generate_all_reports(
     all_recon_issues = [iss for b in bundles for iss in b.recon_issues]
 
     s_lines: list[str] = []
-    s_lines.append("# 115年全國九合一選舉投開票所數據查核總報告")
+    s_lines.append("# 115年全國九合一選舉投開票所資料查核總報告")
     s_lines.append("")
     s_lines.append(
         f"本報告全面掃描並核對全國 **{total_files} 個縣市明細檔**（涵蓋 9 大類選舉、共 **{total_all_stations:,} 所次**開票紀錄），"
@@ -1967,6 +1980,9 @@ def main() -> None:
     print(f"  - Excel 原始列號回查通過：{checked} 筆 100% 吻合")
 
     report_files = [OUTPUT_DIR / "summary_report.md", web_data_path] + sorted(REPORTS_DIR.glob("*.md"))
+    for extra_doc in (DOCS_DIR / "index.html", DOCS_DIR / "app.js"):
+        if extra_doc.exists():
+            report_files.append(extra_doc)
     verify_no_jargon(report_files)
     print(f"  - 白話合規檢查通過：共 {len(report_files)} 份報告與網頁資料零術語、零英文代碼")
     print(f"\n完成！主報告：{OUTPUT_DIR / 'summary_report.md'}，明細總表：{OUTPUT_DIR / 'all_anomalies.csv'}，網頁資料：{web_data_path}")
