@@ -30,7 +30,16 @@
     ok: "badge-ok"
   };
 
+  var SORT_LABEL_MAP = {
+    category: "選舉類別",
+    county: "縣市",
+    station_id: "所號",
+    risk_level: "風險等級",
+    anomaly_type: "異常類型"
+  };
+
   var SIX_CITIES = { "臺北市": 1, "新北市": 1, "桃園市": 1, "臺中市": 1, "臺南市": 1, "高雄市": 1 };
+  var collator = new Intl.Collator("zh-Hant", { numeric: true, sensitivity: "base" });
 
   var state = {
     scope: "all",
@@ -61,22 +70,105 @@
   }
 
   function renderThemeToggle() {
+    var meta = document.querySelector('meta[name="color-scheme"]');
     var btn = document.getElementById("theme-toggle");
     var lbl = document.getElementById("theme-label");
-    function syncLabel() {
-      var cur = document.documentElement.getAttribute("data-theme") || "light";
-      lbl.textContent = cur === "dark" ? "淺色模式" : "深色模式";
+    var mql = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    function getSystemScheme() {
+      return mql && mql.matches ? "dark" : "light";
     }
+
+    function getEffectiveScheme() {
+      var c = meta ? meta.content : "light dark";
+      if (c === "light" || c === "dark") return c;
+      return getSystemScheme();
+    }
+
+    function syncLabel() {
+      var cur = getEffectiveScheme();
+      lbl.textContent = cur === "dark" ? "淺色模式" : "深色模式";
+      btn.setAttribute("aria-label", cur === "dark" ? "切換至淺色模式" : "切換至深色模式");
+    }
+
     syncLabel();
+
     btn.addEventListener("click", function () {
-      var cur = document.documentElement.getAttribute("data-theme") || "light";
-      var next = cur === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
+      var sys = getSystemScheme();
+      var target = getEffectiveScheme() === "dark" ? "light" : "dark";
       try {
-        localStorage.setItem("election-audit-theme", next);
-      } catch (e) {}
+        if (target === sys) {
+          localStorage.removeItem("color-scheme");
+          if (meta) meta.content = "light dark";
+        } else {
+          localStorage.setItem("color-scheme", target);
+          if (meta) meta.content = target;
+        }
+      } catch (e) {
+        if (meta) meta.content = target === sys ? "light dark" : target;
+      }
       syncLabel();
     });
+
+    window.addEventListener("storage", function (e) {
+      if (e.key === "color-scheme" && meta) {
+        meta.content = (e.newValue === "light" || e.newValue === "dark") ? e.newValue : "light dark";
+        syncLabel();
+      }
+    });
+
+    if (mql && mql.addEventListener) {
+      mql.addEventListener("change", syncLabel);
+    }
+  }
+
+  function setupResponsiveNav() {
+    var btn = document.getElementById("nav-toggle-btn");
+    var menu = document.getElementById("site-menu");
+    if (!btn || !menu) return;
+    var mql = window.matchMedia("(max-width: 48em)");
+    var supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover");
+
+    function syncNavMode() {
+      if (mql.matches) {
+        if (supportsPopover) {
+          menu.setAttribute("popover", "auto");
+        }
+        menu.hidden = !supportsPopover;
+      } else {
+        menu.removeAttribute("popover");
+        menu.hidden = false;
+        btn.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    if (supportsPopover) {
+      menu.addEventListener("toggle", function (e) {
+        btn.setAttribute("aria-expanded", e.newState === "open" ? "true" : "false");
+      });
+    } else {
+      btn.addEventListener("click", function () {
+        var nextHidden = !menu.hidden;
+        menu.hidden = nextHidden;
+        btn.setAttribute("aria-expanded", nextHidden ? "false" : "true");
+      });
+    }
+
+    menu.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        if (mql.matches && supportsPopover && menu.matches(":popover-open")) {
+          menu.hidePopover();
+        } else if (mql.matches && !supportsPopover) {
+          menu.hidden = true;
+          btn.setAttribute("aria-expanded", "false");
+        }
+      });
+    });
+
+    if (mql.addEventListener) {
+      mql.addEventListener("change", syncNavMode);
+    }
+    syncNavMode();
   }
 
   function renderOverview() {
@@ -137,14 +229,13 @@
       : "目前檢視範圍內有 " + abnormalCount + " 個縣市的平手所數略高於自然機率預期，可點選下方長條圖列檢視明細。";
     document.getElementById("mayor-ties-summary-text").textContent = sumText;
 
-    // SVG Paired Horizontal Bar Chart
     var maxVal = rows.reduce(function (acc, r) {
       return Math.max(acc, r.actual_ties, r.expected_ties);
     }, 1);
     var axisMax = Math.max(4, Math.ceil(maxVal * 1.18));
 
     var leftPad = 86;
-    var rightPad = 140;
+    var rightPad = 155;
     var topPad = 24;
     var rowH = 32;
     var chartW = 760;
@@ -167,7 +258,7 @@
       var isSel = state.selectedCounty === r.county;
       var verdictShort = r.verdict === "無平手" ? "無平手" : r.verdict;
       return (
-        "<g class=\"chart-row" + (isSel ? " is-selected" : "") + "\" data-county=\"" + escapeHtml(r.county) + "\" tabindex=\"0\" role=\"button\" aria-label=\"" + escapeHtml(r.county + " 實際 " + r.actual_ties + " 所，預期 " + r.expected_ties + " 所") + "\">" +
+        "<g class=\"chart-row" + (isSel ? " is-selected" : "") + "\" data-county=\"" + escapeHtml(r.county) + "\" tabindex=\"0\" role=\"button\" aria-pressed=\"" + (isSel ? "true" : "false") + "\" aria-label=\"" + escapeHtml(r.county + " 實際 " + r.actual_ties + " 所，預期 " + r.expected_ties.toFixed(1) + " 所，" + verdictShort) + "\">" +
         "<rect class=\"chart-row-bg\" x=\"0\" y=\"" + y + "\" width=\"" + chartW + "\" height=\"" + (rowH - 2) + "\" rx=\"5\" fill=\"transparent\" />" +
         "<text x=\"" + (leftPad - 10) + "\" y=\"" + (y + 18) + "\" text-anchor=\"end\" fill=\"var(--ink)\" font-size=\"12.5\" font-weight=\"600\">" + escapeHtml(r.county) + "</text>" +
         "<rect x=\"" + leftPad + "\" y=\"" + (y + 4) + "\" width=\"" + wAct.toFixed(1) + "\" height=\"10\" rx=\"2\" fill=\"var(--chart-actual)\" />" +
@@ -179,7 +270,7 @@
 
     var chartWrap = document.getElementById("mayor-chart-wrap");
     chartWrap.innerHTML =
-      "<svg viewBox=\"0 0 " + chartW + " " + chartH + "\" width=\"100%\" style=\"min-width:560px;height:auto;display:block;\" role=\"img\" aria-label=\"22縣市長實際平手所數與自然預期平手數對照圖\">" +
+      "<svg viewBox=\"0 0 " + chartW + " " + chartH + "\" width=\"100%\" style=\"min-width:560px;height:auto;display:block;\" role=\"group\" aria-label=\"22縣市長實際平手所數與自然預期平手數互動長條圖\">" +
       gridSvg + rowsSvg + "</svg>";
 
     chartWrap.querySelectorAll(".chart-row").forEach(function (g) {
@@ -189,14 +280,19 @@
       }
       g.addEventListener("click", selectFn);
       g.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") {
+        if (e.key === "Enter") {
+          selectFn();
+        } else if (e.key === " ") {
           e.preventDefault();
+        }
+      });
+      g.addEventListener("keyup", function (e) {
+        if (e.key === " ") {
           selectFn();
         }
       });
     });
 
-    // County Pills
     var withTies = rows.filter(function (r) { return r.actual_ties > 0; });
     var pillsEl = document.getElementById("county-pills");
     var pillsHtml =
@@ -213,7 +309,6 @@
       });
     });
 
-    // Details Table
     var scopedSet = {};
     rows.forEach(function (r) { scopedSet[r.county] = true; });
     var details = DATA.mayor_ties_details.filter(function (d) {
@@ -326,16 +421,31 @@
     }).join("");
   }
 
-  function switchTab(tabName) {
+  function switchTab(tabName, shouldFocus) {
     state.activeTab = tabName;
-    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab-btn"));
+    tabs.forEach(function (btn) {
       var active = btn.getAttribute("data-tab") === tabName;
-      btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.setAttribute("tabindex", active ? "0" : "-1");
+      if (active) {
+        if (btn.scrollIntoView) {
+          btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+        if (shouldFocus) {
+          btn.focus();
+        }
+      }
     });
     document.querySelectorAll(".tab-panel").forEach(function (panel) {
       var active = panel.id === "panel-" + tabName;
-      panel.classList.toggle("is-hidden", !active);
+      if (active) {
+        panel.removeAttribute("hidden");
+        panel.setAttribute("tabindex", "0");
+      } else {
+        panel.setAttribute("hidden", "until-found");
+        panel.removeAttribute("tabindex");
+      }
     });
   }
 
@@ -381,18 +491,18 @@
       } else if (key === "station_id" || key === "excel_row") {
         var na = Number(a[key]);
         var nb = Number(b[key]);
-        cmp = (!isNaN(na) && !isNaN(nb)) ? (na - nb) : String(a[key]).localeCompare(String(b[key]), "zh-Hant");
+        cmp = (!isNaN(na) && !isNaN(nb)) ? (na - nb) : collator.compare(String(a[key]), String(b[key]));
       } else {
-        cmp = String(a[key] || "").localeCompare(String(b[key] || ""), "zh-Hant");
+        cmp = collator.compare(String(a[key] || ""), String(b[key] || ""));
       }
       if (cmp !== 0) return cmp * dir;
-      return String(a.county).localeCompare(String(b.county), "zh-Hant");
+      return collator.compare(String(a.county || ""), String(b.county || ""));
     });
 
     return filtered;
   }
 
-  function renderExplorer() {
+  function renderExplorer(announceSort) {
     var filtered = getFilteredAnomalies();
     var total = filtered.length;
     var totalPages = Math.max(1, Math.ceil(total / state.pageSize));
@@ -406,11 +516,29 @@
     document.getElementById("prev-page").disabled = state.page <= 1;
     document.getElementById("next-page").disabled = state.page >= totalPages;
 
+    var explorerTable = document.getElementById("explorer-table");
+    explorerTable.querySelectorAll("thead th").forEach(function (th) {
+      th.removeAttribute("aria-sort");
+    });
     document.querySelectorAll(".sort-btn").forEach(function (btn) {
       var k = btn.getAttribute("data-sort");
       var ind = btn.querySelector(".sort-ind");
-      ind.textContent = k === state.sortKey ? (state.sortDir === "asc" ? "▲" : "▼") : "";
+      if (k === state.sortKey) {
+        ind.textContent = state.sortDir === "asc" ? "▲" : "▼";
+        var parentTh = btn.closest("th");
+        if (parentTh) {
+          parentTh.setAttribute("aria-sort", state.sortDir === "asc" ? "ascending" : "descending");
+        }
+      } else {
+        ind.textContent = "";
+      }
     });
+
+    if (announceSort) {
+      var statusEl = document.getElementById("explorer-status");
+      var dirLabel = state.sortDir === "asc" ? "遞增" : "遞減";
+      statusEl.textContent = "已依" + (SORT_LABEL_MAP[state.sortKey] || state.sortKey) + dirLabel + "排序，共 " + fmtNum(total) + " 筆";
+    }
 
     var tbody = document.getElementById("explorer-tbody");
     if (!slice.length) {
@@ -471,15 +599,37 @@
       });
     });
 
-    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+    var tabButtons = Array.prototype.slice.call(document.querySelectorAll(".tab-btn"));
+    tabButtons.forEach(function (btn, idx) {
       btn.addEventListener("click", function () {
-        switchTab(btn.getAttribute("data-tab"));
+        switchTab(btn.getAttribute("data-tab"), false);
+      });
+      btn.addEventListener("keydown", function (e) {
+        var nextIdx = -1;
+        if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabButtons.length;
+        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = tabButtons.length - 1;
+        if (nextIdx !== -1) {
+          e.preventDefault();
+          switchTab(tabButtons[nextIdx].getAttribute("data-tab"), true);
+        }
       });
     });
 
+    var tabsRoot = document.getElementById("highlights-tabs-root");
+    if (tabsRoot) {
+      tabsRoot.addEventListener("beforematch", function (e) {
+        var panel = e.target.closest ? e.target.closest(".tab-panel") : null;
+        if (panel && panel.id && panel.id.indexOf("panel-") === 0) {
+          switchTab(panel.id.slice("panel-".length), false);
+        }
+      });
+    }
+
     document.querySelectorAll("[data-jump-tab]").forEach(function (el) {
       el.addEventListener("click", function () {
-        switchTab(el.getAttribute("data-jump-tab"));
+        switchTab(el.getAttribute("data-jump-tab"), false);
       });
     });
 
@@ -489,7 +639,7 @@
       searchTimer = setTimeout(function () {
         state.search = e.target.value;
         state.page = 1;
-        renderExplorer();
+        renderExplorer(false);
       }, 150);
     });
 
@@ -502,7 +652,7 @@
       document.getElementById(pair[0]).addEventListener("change", function (e) {
         state[pair[1]] = e.target.value;
         state.page = 1;
-        renderExplorer();
+        renderExplorer(false);
       });
     });
 
@@ -518,7 +668,7 @@
       document.getElementById("filter-county").value = "";
       document.getElementById("filter-risk").value = "";
       document.getElementById("filter-type").value = "";
-      renderExplorer();
+      renderExplorer(false);
     });
 
     document.getElementById("export-csv-btn").addEventListener("click", exportFilteredCsv);
@@ -533,34 +683,35 @@
           state.sortDir = "asc";
         }
         state.page = 1;
-        renderExplorer();
+        renderExplorer(true);
       });
     });
 
     document.getElementById("page-size").addEventListener("change", function (e) {
       state.pageSize = Number(e.target.value) || 20;
       state.page = 1;
-      renderExplorer();
+      renderExplorer(false);
     });
 
     document.getElementById("prev-page").addEventListener("click", function () {
       if (state.page > 1) {
         state.page -= 1;
-        renderExplorer();
+        renderExplorer(false);
       }
     });
 
     document.getElementById("next-page").addEventListener("click", function () {
       state.page += 1;
-      renderExplorer();
+      renderExplorer(false);
     });
   }
 
   renderThemeToggle();
+  setupResponsiveNav();
   renderOverview();
   renderMayorSection();
   renderHighlights();
   populateSelectOptions();
-  renderExplorer();
+  renderExplorer(false);
   bindEvents();
 })();
