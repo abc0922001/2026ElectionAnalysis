@@ -430,7 +430,7 @@
       btn.setAttribute("tabindex", active ? "0" : "-1");
       if (active) {
         if (btn.scrollIntoView) {
-          btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+          btn.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" });
         }
         if (shouldFocus) {
           btn.focus();
@@ -522,15 +522,11 @@
     });
     document.querySelectorAll(".sort-btn").forEach(function (btn) {
       var k = btn.getAttribute("data-sort");
-      var ind = btn.querySelector(".sort-ind");
       if (k === state.sortKey) {
-        ind.textContent = state.sortDir === "asc" ? "▲" : "▼";
         var parentTh = btn.closest("th");
         if (parentTh) {
           parentTh.setAttribute("aria-sort", state.sortDir === "asc" ? "ascending" : "descending");
         }
-      } else {
-        ind.textContent = "";
       }
     });
 

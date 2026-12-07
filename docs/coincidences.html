@@ -41,6 +41,7 @@
         </button>
         <ul id="site-menu" class="site-menu">
           <li class="site-menu-item"><a class="site-menu-link site-menu-link-back" href="./index.html">← 返回查核總覽</a></li>
+          <li class="site-menu-item"><a class="site-menu-link" href="./coincidences.html" aria-current="page">數學巧合圖鑑</a></li>
           <li class="site-menu-item"><a class="site-menu-link" href="#sim-overview">破梗總覽</a></li>
           <li class="site-menu-item"><a class="site-menu-link" href="#mirror-spotlight">鏡像對調破梗</a></li>
           <li class="site-menu-item"><a class="site-menu-link" href="#coincidences-explorer">8 大巧合圖鑑</a></li>
@@ -164,7 +165,7 @@
       <div class="card" id="coincidence-tabs-root">
         <div class="tabs" id="coincidence-tabs" role="tablist" aria-label="8 大數學巧合分類"></div>
 
-        <div class="tab-panel" id="coincidence-panel" role="tabpanel" tabindex="0">
+        <div class="tab-panel" id="coincidence-panel" role="tabpanel" aria-labelledby="tab-mirror" tabindex="0">
           <div class="tab-panel-inner">
             <div class="contrast-grid" id="contrast-grid">
               <article class="contrast-card contrast-myth">
@@ -203,7 +204,7 @@
                     <th scope="col"><button type="button" class="sort-btn" data-sort="station_sort_key" aria-description="可排序">投開票所位置 <span class="sort-ind" aria-hidden="true"></span></button></th>
                     <th scope="col">實際票數</th>
                     <th scope="col">破梗對照（其他候選人／有效票）</th>
-                    <th scope="col"><button type="button" class="sort-btn" data-sort="excel_row" aria-description="可排序">原始檔名與 Excel 列號 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" aria-sort="ascending"><button type="button" class="sort-btn" data-sort="excel_row" aria-description="可排序">原始檔名與 Excel 列號 <span class="sort-ind" aria-hidden="true"></span></button></th>
                   </tr>
                 </thead>
                 <tbody id="coin-tbody"></tbody>

@@ -216,6 +216,13 @@ li.site-menu-item {
   border: 1px solid var(--border);
 }
 
+.site-menu-link[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 700;
+  border-block-end: 2px solid var(--accent);
+  border-radius: 0.375rem 0.375rem 0 0;
+}
+
 .theme-btn {
   appearance: none;
   display: inline-flex;
@@ -501,6 +508,30 @@ li.site-menu-item {
   stroke-width: 1;
 }
 
+@property --tab-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tab-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes tab-reveal-fade-start {
+  to {
+    --tab-fade-start: var(--tab-fade-size);
+  }
+}
+
+@keyframes tab-hide-fade-end {
+  from {
+    --tab-fade-end: var(--tab-fade-size);
+  }
+}
+
 /* Tabs */
 .tabs {
   display: flex;
@@ -510,6 +541,20 @@ li.site-menu-item {
   border-bottom: 1px solid var(--border);
   margin-bottom: 1rem;
   scroll-snap-type: inline proximity;
+}
+
+@supports (animation-timeline: scroll()) {
+  .tabs {
+    --tab-fade-size: 2.5rem;
+    scroll-padding-inline: var(--tab-fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--tab-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--tab-fade-end) 100% no-repeat no-clip;
+    animation: tab-reveal-fade-start linear both, tab-hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--tab-fade-size), calc(100% - var(--tab-fade-size)) 100%;
+  }
 }
 
 .tab-btn {
@@ -750,6 +795,19 @@ th.num .sort-btn {
   justify-content: flex-end;
 }
 
+.sort-ind::after {
+  content: "";
+  font-size: 0.7em;
+}
+
+.data-table th[aria-sort="ascending"] .sort-ind::after {
+  content: "▲";
+}
+
+.data-table th[aria-sort="descending"] .sort-ind::after {
+  content: "▼";
+}
+
 .pagination-bar {
   display: flex;
   align-items: center;
@@ -857,13 +915,16 @@ th.num .sort-btn {
 @media (max-width: 48em) {
   .nav-toggle-btn {
     display: inline-flex;
+    anchor-name: --nav-toggle;
   }
 
   .site-menu[popover] {
     position: fixed;
     inset: auto;
     inset-block-start: 4.25rem;
+    inset-block-start: anchor(--nav-toggle bottom);
     inset-inline-end: 1rem;
+    margin-block-start: 0.5rem;
     inline-size: min(80dvw, 18rem);
     max-inline-size: calc(100dvw - 2rem);
     max-block-size: calc(100dvh - 5.5rem);
@@ -925,7 +986,8 @@ th.num .sort-btn {
 }
 
 @media (forced-colors: active) {
-  .tab-btn[aria-selected="true"]::after {
+  .tab-btn[aria-selected="true"]::after,
+  .site-menu-link[aria-current="page"] {
     border-block-end-color: Highlight;
   }
   .btn,
