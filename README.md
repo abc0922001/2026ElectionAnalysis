@@ -4,6 +4,7 @@
 
 - **線上互動式查核報告**：[https://abc0922001.github.io/2026ElectionAnalysis/](https://abc0922001.github.io/2026ElectionAnalysis/)
 - **選舉奇聞誌（8 大資料新聞真實紀錄）**：[https://abc0922001.github.io/2026ElectionAnalysis/stories.html](https://abc0922001.github.io/2026ElectionAnalysis/stories.html)
+- **全台各政黨村里票倉圖鑑（22 縣市雙軌道互動探索）**：[https://abc0922001.github.io/2026ElectionAnalysis/strongholds.html](https://abc0922001.github.io/2026ElectionAnalysis/strongholds.html)
 - **六都直轄市長數學巧合圖鑑**：[https://abc0922001.github.io/2026ElectionAnalysis/coincidences.html](https://abc0922001.github.io/2026ElectionAnalysis/coincidences.html)
 
 > **中立聲明**：本專案僅供公開選舉資料的邏輯核對與統計檢視，不構成任何舞弊指控。所有列出的異常個案皆附上原始檔名、工作表名稱與 Excel 列號，歡迎任何人下載中選會原始檔案自行覆核。
@@ -35,6 +36,7 @@
    - **白話查核方法與常見疑問**：解釋為何排除極小型所別、如何過濾正常聚落結構等設計邏輯。
 4. 延伸互動專題（線上與本機雙擊皆可開啟）：
    - **選舉奇聞誌（[docs/stories.html](docs/stories.html)）**：整理 9 大類選舉 8 大高話題度真實紀錄（22 縣市章魚哥與六都反指標、0 廢票模範生與同額廢票王、已領未投統計、12 場平手抽籤與 1–3 票生死戰、跨選舉雙重平手、六都極端分裂投票所、開票時間極限紀錄、梗圖與整數得票），支援純 SVG 圖表、篩選排序、一鍵複製出處與深淺色跨頁同步。
+   - **全台各政黨村里票倉圖鑑（[docs/strongholds.html](docs/strongholds.html)）**：彙整全國 22 縣市、7,770 個標準村里在「22 縣市長」與「縣市議員（政黨加總）」的真實得票結構，提供 4 種預設票倉模式與即時門檻滑桿、純 SVG 象限與縣市分布圖、「查我家是不是票倉」村里體檢、可排序明細表、UTF-8 BOM CSV 匯出與一鍵複製出處。
    - **六都直轄市長數學巧合圖鑑（[docs/coincidences.html](docs/coincidences.html)）**：分析六都 11,629 個投開票所的 8 大類趣味數學巧合，並以 20 次純隨機模擬區間破梗說明巧合的真實機率分布。
 
 ### 方式二：閱讀 Markdown 報告或 Excel CSV
@@ -55,7 +57,7 @@
 
 ## 如何自行重跑驗證程式
 
-若想在本機重新執行全部 100 檔解析、官方對帳、資料新聞挖掘與數學巧合模擬，只需安裝 [uv](https://docs.astral.sh/uv/) 後執行：
+若想在本機重新執行全部 100 檔解析、官方對帳、資料新聞挖掘、村里政黨票倉彙整與數學巧合模擬，只需安裝 [uv](https://docs.astral.sh/uv/) 後執行：
 
 ```powershell
 # 1. 完整 9 大類查核、對帳、合成測試（更新 output/ 與 docs/report_data.js）
@@ -66,8 +68,11 @@ uv run mine_stories.py
 
 # 3. 六都直轄市長數學巧合與 20 次純隨機模擬（更新 output/math_coincidences.md 與 docs/coincidences_data.js）
 uv run fun_coincidences.py
+
+# 4. 彙整全台 22 縣市雙軌道村里政黨票倉（更新 docs/strongholds_data.js）
+uv run mine_strongholds.py
 ```
 
-三支程式皆會自動執行原始 Excel 列號 100% 實檔回查與台灣正體白話用語檢查，並同步更新對應的 Markdown 報告與靜態網站資料檔。
+四支程式皆會自動執行原始 Excel 列號 100% 實檔回查與台灣正體白話用語檢查，並同步更新對應的 Markdown 報告與靜態網站資料檔。
 
 > 開發者與 AI 代理若需修改程式或網站架構，請參閱 [AGENTS.md](AGENTS.md)。

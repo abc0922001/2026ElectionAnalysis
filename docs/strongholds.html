@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="text-scale" content="scale" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("color-scheme");
+        if (saved === "light" || saved === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>115 年全台各政黨村里票倉圖鑑：22 縣市雙軌道互動探索</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231E40AF'/><text x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif'>倉</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="strongholds.css" />
+</head>
+<body>
+  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+  <div class="scroll-sentinel" id="scroll-sentinel" aria-hidden="true"></div>
+
+  <div class="site-header-sticky" id="site-header-sticky">
+    <header class="header-surface">
+      <a href="#main-heading" class="skip-link sr-only">跳至主要內容</a>
+      <div class="container header-inner">
+        <div class="brand">
+          <span class="brand-badge">115 九合一選舉</span>
+          <span class="brand-title">政黨票倉圖鑑</span>
+        </div>
+        <nav class="site-nav" aria-label="主要">
+          <button
+            type="button"
+            class="nav-toggle-btn"
+            id="nav-toggle-btn"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+            aria-expanded="false"
+          >
+            導覽選單
+          </button>
+          <ul id="site-menu" class="site-menu">
+            <li class="site-menu-item"><a class="site-menu-link site-menu-link-back" href="./index.html">← 返回查核總覽</a></li>
+            <li class="site-menu-item"><a class="site-menu-link site-menu-link-accent" href="./stories.html">選舉奇聞誌</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="./strongholds.html" aria-current="page">政黨票倉圖鑑</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#controls">門檻控制台</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#visuals">象限與縣市分布</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#explorer">查我家／明細</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#faq">常見問題</a></li>
+          </ul>
+        </nav>
+        <div class="header-actions">
+          <button type="button" class="method-btn" id="open-guide-btn" command="show-modal" commandfor="stronghold-guide">
+            方法說明
+          </button>
+          <button type="button" id="theme-toggle" class="theme-btn" aria-label="切換深淺色主題">
+            <span class="theme-icon" aria-hidden="true">◐</span>
+            <span id="theme-label">深色模式</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <main class="container main-content strongholds-main" id="strongholds-main">
+    <section id="overview" class="section">
+      <div class="hero-block">
+        <p class="hero-eyebrow" id="hero-meta">載入資料中…</p>
+        <h1 class="hero-title strongholds-hero-title" id="main-heading" tabindex="-1">115 年全台各政黨村里票倉圖鑑</h1>
+        <p class="hero-lead" id="hero-lead">
+          完整彙整全國 22 縣市、7,770 個村里在「縣市長」與「縣市議員（政黨加總）」的真實得票結構。票倉沒有唯一標準——你可以切換 4 種常見定義，也能親手拖動門檻滑桿，即時看見各政黨鐵票區、小黨聚落與自家村里的真實落點。
+        </p>
+        <div class="notice-bar" role="note">
+          <strong>查證口徑：</strong>所有票數均與中選會《縣表11》官方總表核對 0 誤差；議員軌道已將區域、平地與山地原住民選區依投開票所精確歸併至同一村里，不重複計算。每筆村里紀錄均附原始檔名與 Excel 列號供一鍵複製查證。
+        </div>
+      </div>
+    </section>
+
+    <div id="sort-status" class="sr-only" role="status"></div>
+    <div id="filter-status" class="sr-only" role="status"></div>
+
+    <!-- 區塊一：互動式門檻控制台 -->
+    <section id="controls" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">一、互動式票倉控制台：自己定義「怎麼算票倉」</h2>
+          <p class="section-desc">先選擇要看「22 縣市長」還是「縣市議員（政黨加總）」，再切換政黨與票倉模式；所有圖表與清單都會即時連動。</p>
+        </div>
+      </div>
+
+      <div class="card control-console">
+        <div class="console-row">
+          <div class="console-group">
+            <span class="console-label" id="track-group-label">1. 選擇資料軌道</span>
+            <div class="pill-group" role="group" aria-labelledby="track-group-label">
+              <button type="button" id="track-mayor" class="mode-pill" aria-pressed="true">22 縣市長（單一對決）</button>
+              <button type="button" id="track-councilor" class="mode-pill" aria-pressed="false">縣市議員（政黨加總・適合看小黨）</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="console-row">
+          <div class="console-group console-group-grow">
+            <span class="console-label" id="party-group-label">2. 選擇觀察政黨</span>
+            <div class="party-bar">
+              <div class="pill-group" id="party-pills" role="group" aria-labelledby="party-group-label"></div>
+              <div class="other-party-wrap" id="other-party-wrap" hidden>
+                <label for="other-party-select" class="select-label">其他政黨</label>
+                <select id="other-party-select" name="other_party" class="stronghold-select"></select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="console-row">
+          <div class="console-group console-group-grow">
+            <span class="console-label" id="preset-group-label">3. 選擇票倉定義模式</span>
+            <div class="preset-grid" id="preset-grid" role="group" aria-labelledby="preset-group-label">
+              <button type="button" class="preset-card" data-preset="iron" aria-pressed="true">
+                <span class="preset-title">鐵票倉</span>
+                <span class="preset-rule">得票率 ≥ 65%、高於縣市平均 ≥ +10%、有效票 ≥ 200</span>
+              </button>
+              <button type="button" class="preset-card" data-preset="strong" aria-pressed="false">
+                <span class="preset-title">優勢票倉</span>
+                <span class="preset-rule">得票率 ≥ 55%、領先第 2 名 ≥ +15%、有效票 ≥ 200</span>
+              </button>
+              <button type="button" class="preset-card" data-preset="relative" aria-pressed="false">
+                <span class="preset-title">相對高地／小黨聚落</span>
+                <span class="preset-rule">達縣市平均 1.8 倍或高出 +15%，且該黨 ≥ 50 票</span>
+              </button>
+              <button type="button" class="preset-card" data-preset="mega" aria-pressed="false">
+                <span class="preset-title">巨無霸大票倉</span>
+                <span class="preset-rule">有效票 ≥ 500、該黨須為第 1 名，依淨勝票數排行</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <details id="threshold-details" class="threshold-details" open>
+          <summary class="threshold-summary">
+            <span>自訂微調門檻滑桿</span>
+            <span class="threshold-summary-badge tabular" id="threshold-summary-badge">套用預設：鐵票倉</span>
+          </summary>
+          <div class="threshold-body">
+            <div class="sliders-grid">
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="slider-min-share" class="slider-label">最低得票率 (%)</label>
+                  <output id="out-min-share" for="slider-min-share" class="slider-output tabular">65%</output>
+                </div>
+                <input type="range" id="slider-min-share" class="stronghold-range" min="0" max="90" step="1" value="65" />
+                <p class="slider-hint">篩選該政黨於單一村里至少拿到的得票比例。</p>
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="slider-min-diff" id="slider-diff-label" class="slider-label">最低高於縣市平均（超額百分點）</label>
+                  <output id="out-min-diff" for="slider-min-diff" class="slider-output tabular">+10%</output>
+                </div>
+                <input type="range" id="slider-min-diff" class="stronghold-range" min="-20" max="50" step="1" value="10" />
+                <p class="slider-hint" id="slider-diff-hint">比較基準會依目前選用的票倉模式自動切換。</p>
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="slider-min-valid" class="slider-label">最低村里有效票數</label>
+                  <output id="out-min-valid" for="slider-min-valid" class="slider-output tabular">200 票</output>
+                </div>
+                <input type="range" id="slider-min-valid" class="stronghold-range" min="0" max="3000" step="50" value="200" />
+                <p class="slider-hint">排除極小村里，避免少數選票波動造成比例失真。</p>
+              </div>
+            </div>
+            <div class="threshold-actions">
+              <button type="button" id="reset-preset-btn" class="ghost-btn">恢復目前模式預設值</button>
+              <span class="threshold-note" id="threshold-rule-note">目前條件：須同時滿足三項門檻。</span>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="unnominated-banner" id="unnominated-banner" role="status" hidden></div>
+
+      <div class="kpi-grid" id="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-label">符合門檻村里數</div>
+          <div class="kpi-value tabular" id="kpi-count">—</div>
+          <div class="kpi-sub" id="kpi-count-sub">佔全國 7,770 村里比例</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">票倉合計得票</div>
+          <div class="kpi-value tabular" id="kpi-votes">—</div>
+          <div class="kpi-sub" id="kpi-votes-sub">佔該政黨總得票比例</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">最高得票率村里</div>
+          <div class="kpi-value tabular" id="kpi-top-share">—</div>
+          <div class="kpi-sub" id="kpi-top-share-sub">得票純度最高落點</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">最大淨勝票數村里</div>
+          <div class="kpi-value tabular" id="kpi-top-lead">—</div>
+          <div class="kpi-sub" id="kpi-top-lead-sub">單里淨贏第 2 名最多</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 區塊二：純 SVG 票倉象限分布圖 ＋ 各縣市分布條 -->
+    <section id="visuals" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">二、票倉象限分布圖與各縣市數量分布</h2>
+          <p class="section-desc">虛線十字線代表你目前的滑桿門檻；右上高亮區代表兼具高有效票數與高得票率的票倉村里。點選圖上圓點或右側縣市長條皆可互動。</p>
+        </div>
+      </div>
+
+      <div class="visuals-grid">
+        <div class="card visual-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title" id="quadrant-title">票倉象限分布圖（體積 × 純度）</h3>
+              <p class="card-desc" id="quadrant-desc">X 軸為村里有效票數，Y 軸為選定政黨得票率。</p>
+            </div>
+          </div>
+          <figure class="chart-figure">
+            <div class="svg-chart-wrap" id="quadrant-chart"></div>
+            <figcaption class="sr-only">村里有效票數與選定政黨得票率象限分布圖</figcaption>
+          </figure>
+          <div class="quadrant-detail" id="quadrant-detail" aria-live="polite">
+            點選或使用鍵盤聚焦圖上任一圓點，即可查看該村里詳細得票與出處。
+          </div>
+        </div>
+
+        <div class="card visual-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title" id="county-bar-title">各縣市票倉村里數分布</h3>
+              <p class="card-desc">點擊任一縣市長條可直接篩選下方明細表，再點一次恢復全國。</p>
+            </div>
+          </div>
+          <figure class="chart-figure">
+            <div class="svg-chart-wrap" id="county-bar-chart"></div>
+            <figcaption class="sr-only">各縣市符合門檻村里數橫條圖</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊三：「查我家是不是票倉」快速查詢 ＋ 可排序村里清單 -->
+    <section id="explorer" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">三、「查我家是不是票倉」與完整村里明細</h2>
+          <p class="section-desc">選擇縣市、行政區或直接搜尋村里名稱，立刻檢視該里所有政黨得票結構，並可用 4 種票倉標準體檢。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <search>
+          <form id="village-lookup-form" class="lookup-form" action="#explorer" method="get">
+            <div class="lookup-field">
+              <label for="county-filter" class="select-label">縣市篩選</label>
+              <select id="county-filter" name="county" class="stronghold-select"></select>
+            </div>
+            <div class="lookup-field">
+              <label for="township-filter" class="select-label">行政區</label>
+              <select id="township-filter" name="township" class="stronghold-select"></select>
+            </div>
+            <div class="lookup-field lookup-field-search">
+              <label for="village-search" class="select-label">村里名稱關鍵字</label>
+              <input
+                type="search"
+                id="village-search"
+                name="q"
+                class="lookup-search-input"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                enterkeyhint="search"
+                placeholder="輸入村里名稱，例如：天玉里、三興村"
+              />
+            </div>
+            <div class="lookup-actions">
+              <button type="submit" class="primary-btn">查詢村里</button>
+              <button type="button" id="clear-search-btn" class="ghost-btn">清除篩選</button>
+            </div>
+          </form>
+        </search>
+
+        <div id="village-spotlight" class="village-spotlight" hidden></div>
+
+        <div class="table-toolbar">
+          <div class="toolbar-meta">
+            <span id="table-count-summary" class="tabular">計算中…</span>
+            <span id="active-filter-chip" class="filter-chip" hidden></span>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" id="export-csv-btn" class="ghost-btn">匯出篩選結果 CSV</button>
+            <div class="pager-controls" id="pager-controls">
+              <button type="button" id="prev-page-btn" class="ghost-btn">上一頁</button>
+              <span id="page-indicator" class="page-indicator tabular">第 1 / 1 頁</span>
+              <button type="button" id="next-page-btn" class="ghost-btn">下一頁</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="strongholds-table-caption">
+          <table class="data-table" id="strongholds-table">
+            <caption id="strongholds-table-caption" class="sr-only">符合門檻之政黨村里票倉明細表</caption>
+            <thead>
+              <tr>
+                <th scope="col">名次</th>
+                <th scope="col" data-type="text" data-key="location">
+                  <button type="button" commandfor="strongholds-table" command="--sort" aria-description="可排序">縣市／行政區／村里</button>
+                </th>
+                <th scope="col" class="num" data-type="number" data-key="share">
+                  <button type="button" commandfor="strongholds-table" command="--sort" aria-description="可排序">得票率／得票數</button>
+                </th>
+                <th scope="col" class="num" data-type="number" data-key="excess">
+                  <button type="button" commandfor="strongholds-table" command="--sort" aria-description="可排序">超額百分點</button>
+                </th>
+                <th scope="col" class="num" data-type="number" data-key="lead_votes">
+                  <button type="button" commandfor="strongholds-table" command="--sort" aria-description="可排序">淨勝票數</button>
+                </th>
+                <th scope="col" class="num" data-type="number" data-key="valid">
+                  <button type="button" commandfor="strongholds-table" command="--sort" aria-description="可排序">村里有效票</button>
+                </th>
+                <th scope="col">出處與查證</th>
+              </tr>
+            </thead>
+            <tbody id="strongholds-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊四：常見問題手風琴 -->
+    <section id="faq" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">四、圖鑑口徑與常見問題</h2>
+          <p class="section-desc">以下說明四種票倉定義的意義，以及為什麼「市長」與「議員政黨加總」的版圖會出現落差。</p>
+        </div>
+      </div>
+
+      <section class="card faq-accordion" aria-label="常見問題">
+        <details class="faq-item">
+          <summary class="faq-summary">1. 為什麼要有 4 種不同的票倉模式？哪一種比較準？</summary>
+          <div class="faq-answer">
+            <p>「票倉」在不同語境下意義不同：<strong>鐵票倉</strong>看單一政黨的絕對純度（至少 65% 且顯著高於縣市平均）；<strong>優勢票倉</strong>看一對一或三腳督下的壓倒性差距（領先第 2 名至少 15 個百分點）；<strong>相對高地／小黨聚落</strong>專門用來挖掘像台灣民眾黨、時代力量、社會民主黨或台灣基進等在全國難過半、但在特定都會社區或村里得票率遠高於縣市平均的聚落；<strong>巨無霸大票倉</strong>則看重都會區人口大里的實質淨勝票數。</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-summary">2. 為什麼預設要排除有效票未滿 200 票的村里？</summary>
+          <div class="faq-answer">
+            <p>少數離島或山區小型村里總有效票只有數十票，只要多幾張票就可能讓得票率跳動超過 10 個百分點，容易在「最高得票率」排行中產生假象。將最低有效票設為 200 票（或小黨聚落要求該黨至少 50 票）能兼顧代表性；如果你想檢視小型村里，只要將第 3 支滑桿拉到 0 即可全數展開。</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-summary">3. 為什麼「22 縣市長」與「縣市議員（政黨加總）」的版圖差很多？</summary>
+          <div class="faq-answer">
+            <p>縣市長是全縣市單一席次對決，無黨籍或第三勢力候選人在多數縣市未提名，選票會高度集中於藍綠兩大黨；而縣市議員是多席次複數選區，同一村里常有不同政黨與資深無黨籍議員深耕地方服務，因此議員軌道更能看見無黨籍實力與小黨真實的社區聚落。</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-summary">4. 縣市議員檔案中的平地／山地原住民選區如何計算？會重複加總嗎？</summary>
+          <div class="faq-answer">
+            <p>不會重複。台灣選舉中區域議員與原住民議員的選舉人名冊完全獨立、互不重疊。本圖鑑透過「縣市＋投開票所編號」將同一個村里所屬的區域、平地與山地原住民選區有效票精確歸併加總，並與中選會《縣表11》全縣市總有效票及各政黨總票數完成 0 誤差對帳。</p>
+          </div>
+        </details>
+      </section>
+    </section>
+  </main>
+
+  <a href="#main-heading" id="back-to-top" class="back-to-top" aria-label="回到頁面頂部">↑ 回到頂部</a>
+
+  <dialog id="stronghold-guide" class="story-dialog" closedby="any" aria-labelledby="guide-title">
+    <h1 id="guide-title" class="dialog-title">資料來源與票倉計算口徑說明</h1>
+    <div class="dialog-body">
+      <p>本專題完全以中選會公開之 115 年《縣表3》投開票所明細（22 縣市長 22 檔＋22 縣市議員 22 檔，共 44 檔）計算，並與《縣表11》官方總表完成 0 誤差核對。</p>
+      <ul>
+        <li><strong>村里歸併原則：</strong>以縣市長明細建立全國 18,248 個投開票所對應 7,770 個標準村里的主表，再將議員區域與原住民選區依投開票所編號精確歸併，確保雙軌道村里 1 對 1 對齊。</li>
+        <li><strong>政黨與無黨籍：</strong>保留中選會原始推薦政黨名稱；未推薦政黨者統一標示為「無黨籍」。若該政黨在選定縣市未提名候選人，該縣市平均得票率為 0%，畫面會提示「本縣市未提名」，不計算相對倍率。</li>
+        <li><strong>造字與出處查證：</strong>原始檔案中的特殊地名造字（如 <code>U+E02D</code>、<code>U+E008</code>）均完整保留並標示提示；每筆村里均附檔名、工作表與 1-based Excel 列號，可一鍵複製回查原檔。</li>
+      </ul>
+    </div>
+    <div class="dialog-actions">
+      <form method="dialog">
+        <button type="submit" class="primary-btn" value="close" autofocus>我知道了</button>
+      </form>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>資料來源：中央選舉委員會 115 年地方公職人員選舉公開檔案。本工具僅供公開資料統計探索與查證使用。</p>
+    </div>
+  </footer>
+
+  <script src="strongholds_data.js"></script>
+  <script src="strongholds.js"></script>
+</body>
+</html>
