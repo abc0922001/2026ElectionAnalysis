@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="text-scale" content="scale" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("color-scheme");
+        if (saved === "light" || saved === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>115 年九合一選舉奇聞誌：8 大資料新聞真實紀錄</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231E40AF'/><text x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif'>聞</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="stories.css" />
+</head>
+<body>
+  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+  <div class="scroll-sentinel" id="scroll-sentinel" aria-hidden="true"></div>
+
+  <div class="site-header-sticky" id="site-header-sticky">
+    <header class="header-surface">
+      <a href="#main-heading" class="skip-link sr-only">跳至主要內容</a>
+      <div class="container header-inner">
+        <div class="brand">
+          <span class="brand-badge">115 九合一選舉</span>
+          <span class="brand-title">選舉奇聞誌</span>
+        </div>
+        <nav class="site-nav" aria-label="主要">
+          <button
+            type="button"
+            class="nav-toggle-btn"
+            id="nav-toggle-btn"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+            aria-expanded="false"
+          >
+            導覽選單
+          </button>
+          <ul id="site-menu" class="site-menu">
+            <li class="site-menu-item"><a class="site-menu-link site-menu-link-back" href="./index.html">← 返回查核總覽</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="./stories.html" aria-current="page">選舉奇聞誌</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#topic-1">章魚哥</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#topic-2">廢票極端</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#topic-3">已領未投</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#topic-4">生死戰</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#topic-6">分裂投票</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#topic-7">開票時間</a></li>
+            <li class="site-menu-item"><a class="site-menu-link" href="#topic-8">梗圖數字</a></li>
+          </ul>
+        </nav>
+        <div class="header-actions">
+          <button type="button" class="method-btn" id="open-methodology-btn" command="show-modal" commandfor="methodology-dialog">
+            資料口徑
+          </button>
+          <button type="button" id="theme-toggle" class="theme-btn" aria-label="切換深淺色主題">
+            <span class="theme-icon" aria-hidden="true">◐</span>
+            <span id="theme-label">深色模式</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <main class="container main-content stories-main">
+    <section id="overview" class="section">
+      <div class="hero-block">
+        <p class="hero-eyebrow" id="hero-meta">載入資料中…</p>
+        <h1 class="hero-title stories-hero-title" id="main-heading" tabindex="-1">115 年九合一選舉奇聞誌：8 大高話題度真實紀錄</h1>
+        <p class="hero-lead" id="hero-lead">
+          橫跨全國 9 大類選舉、100 個縣市明細檔與 18,248 所開票完成時間紀錄，挑出最讓人驚呼的 8 類真實開票現場。每筆紀錄皆附上中選會原始檔名與 1-based Excel 列號，一鍵即可複製查證。
+        </p>
+        <div class="notice-bar" role="note">
+          <strong>查證原則：</strong>本專題完全以中選會公開檔案計算，每項紀錄皆經程式逐筆回查原始 <code>.xls</code> 儲存格 100% 吻合。點擊任一紀錄旁的「複製出處」即可帶走原始檔名、工作表與列號。
+        </div>
+      </div>
+
+      <div class="bento-grid" id="headlines-grid"></div>
+    </section>
+
+    <div id="sort-status" class="sr-only" role="status"></div>
+
+    <!-- 專題 1：隱藏版神準章魚哥＆最強反指標 -->
+    <section id="topic-1" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">一、比天玉里還神準？全台隱藏版章魚哥與六都最強反指標</h2>
+          <p class="section-desc">排除總投票數未滿 200 票的小所後，以「前兩大候選人得票率與全市最終得票率之平均誤差」衡量準度。</p>
+        </div>
+      </div>
+
+      <div class="dual-compare-grid" id="topic1-spotlight-grid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title" id="county-chapter-title">22 縣市章魚哥查詢</h3>
+            <p class="card-desc" id="county-chapter-desc">選擇任一縣市，立即對照該縣市「村里合併」與「單一投開票所」最準前 3 名。</p>
+          </div>
+          <div class="select-control-bar">
+            <label for="county-select" class="select-label">選擇縣市</label>
+            <select id="county-select" name="county" class="county-select"></select>
+          </div>
+        </div>
+
+        <div class="split-tables-grid">
+          <div>
+            <h4 class="sub-card-title">村里級章魚哥前 3 名</h4>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t1-village-caption">
+              <table class="data-table" id="t1-village-table">
+                <caption id="t1-village-caption" class="sr-only">選定縣市村里級章魚哥前 3 名</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">名次</th>
+                    <th scope="col">行政區／村里</th>
+                    <th scope="col" class="num">總票數</th>
+                    <th scope="col" class="num">平均誤差</th>
+                    <th scope="col">出處與複製</th>
+                  </tr>
+                </thead>
+                <tbody id="t1-village-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h4 class="sub-card-title">單一投開票所前 3 名</h4>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t1-station-caption">
+              <table class="data-table" id="t1-station-table">
+                <caption id="t1-station-caption" class="sr-only">選定縣市單一投開票所章魚哥前 3 名</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">名次</th>
+                    <th scope="col">行政區／村里／所號</th>
+                    <th scope="col" class="num">總票數</th>
+                    <th scope="col" class="num">平均誤差</th>
+                    <th scope="col">出處與複製</th>
+                  </tr>
+                </thead>
+                <tbody id="t1-station-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="t1-contrarian-wrap" class="subpanel-gap">
+          <h4 class="sub-card-title" id="t1-contrarian-title">六都最強反指標里前 3 名（與全市勝敗完全相反）</h4>
+          <figure class="chart-figure">
+            <div class="svg-chart-wrap" id="t1-contrarian-chart"></div>
+            <figcaption class="sr-only">選定直轄市最強反指標村里與全市得票率逆轉幅度圖</figcaption>
+          </figure>
+        </div>
+
+        <div class="expand-toggle-row">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            id="toggle-national-top10"
+            aria-expanded="false"
+            aria-controls="national-top10-panel"
+          >
+            展開全國最準村里／單所 Top 10
+          </button>
+        </div>
+        <div id="national-top10-panel" class="expandable-panel">
+          <div class="split-tables-grid">
+            <div>
+              <h4 class="sub-card-title">全國最準村里 Top 10</h4>
+              <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t1-nat-v-caption">
+                <table class="data-table">
+                  <caption id="t1-nat-v-caption" class="sr-only">全國最準村里前 10 名</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="num">排名</th>
+                      <th scope="col">縣市／村里</th>
+                      <th scope="col" class="num">平均誤差</th>
+                      <th scope="col">出處與複製</th>
+                    </tr>
+                  </thead>
+                  <tbody id="t1-nat-v-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <h4 class="sub-card-title">全國最準單一投開票所 Top 10</h4>
+              <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t1-nat-s-caption">
+                <table class="data-table">
+                  <caption id="t1-nat-s-caption" class="sr-only">全國最準單一投開票所前 10 名</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="num">排名</th>
+                      <th scope="col">縣市／村里／所號</th>
+                      <th scope="col" class="num">平均誤差</th>
+                      <th scope="col">出處與複製</th>
+                    </tr>
+                  </thead>
+                  <tbody id="t1-nat-s-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 專題 2：0 廢票模範生 vs. 同額廢票抗議王 -->
+    <section id="topic-2" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">二、零失誤模範生 vs. 無聲的抗議：0 廢票大所與同額廢票王</h2>
+          <p class="section-desc" id="t2-desc">載入中…</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <figure class="chart-figure">
+          <div class="svg-chart-wrap" id="t2-contrast-chart"></div>
+          <figcaption class="sr-only">0 廢票最高票數投開票所與同額競選最高無效票率選區對比圖</figcaption>
+        </figure>
+      </div>
+
+      <div class="card" id="t2-tabs-root">
+        <div class="tabs" role="tablist" aria-label="廢票極端榜單切換">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" tabindex="0" data-tab="zero" id="tab-t2-zero">
+            0 廢票模範生 Top 10 <span class="tab-count">10</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="protest" id="tab-t2-protest">
+            同額廢票抗議王 Top 10 <span class="tab-count">10</span>
+          </button>
+        </div>
+
+        <div class="tab-panel" id="panel-t2-zero" role="tabpanel" aria-labelledby="tab-t2-zero" tabindex="0">
+          <div class="tab-panel-inner">
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t2-zero-caption">
+              <table class="data-table sortable-table" id="t2-zero-table">
+                <caption id="t2-zero-caption" class="sr-only">全國 0 廢票模範生投開票所前 10 名</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="num" data-type="number" aria-sort="ascending"><button type="button" class="sort-btn" commandfor="t2-zero-table" command="--sort" aria-description="可排序">排名 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t2-zero-table" command="--sort" aria-description="可排序">縣市／行政區／村里 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t2-zero-table" command="--sort" aria-description="可排序">所號 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t2-zero-table" command="--sort" aria-description="可排序">總投票數（0 廢票） <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col">出處與複製</th>
+                  </tr>
+                </thead>
+                <tbody id="t2-zero-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-t2-protest" role="tabpanel" aria-labelledby="tab-t2-protest" hidden="until-found">
+          <div class="tab-panel-inner">
+            <p class="panel-note">
+              註：臺中市后里區聯合里候選人姓名含中選會原檔罕見造字碼（已保留原字並標註 Unicode 字碼），如部分裝置顯示方框屬字型缺字，不影響原始檔查核。
+            </p>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t2-protest-caption">
+              <table class="data-table sortable-table" id="t2-protest-table">
+                <caption id="t2-protest-caption" class="sr-only">同額競選無效票率最高前 10 名</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="num" data-type="number" aria-sort="ascending"><button type="button" class="sort-btn" commandfor="t2-protest-table" command="--sort" aria-description="可排序">排名 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t2-protest-table" command="--sort" aria-description="可排序">類別／縣市／選區 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col">唯一候選人</th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t2-protest-table" command="--sort" aria-description="可排序">無效票／總票數 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t2-protest-table" command="--sort" aria-description="可排序">無效票率 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col">出處與複製</th>
+                  </tr>
+                </thead>
+                <tbody id="t2-protest-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 專題 3：已領未投神秘選票 -->
+    <section id="topic-3" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">三、領了票卻不投？全國 4,789 張「已領未投」神秘選票</h2>
+          <p class="section-desc" id="t3-desc">統計全國 9 大類選舉「D 欄：已領未投票數」，村里長選舉就佔了超過四成。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <figure class="chart-figure">
+          <div class="svg-chart-wrap" id="t3-category-chart"></div>
+          <figcaption class="sr-only">全國 9 大類選舉已領未投票數分布橫條圖</figcaption>
+        </figure>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">單一投開票所「已領未投」最多前 10 名</h3>
+            <p class="card-desc">點選欄位表頭可即時切換排序。</p>
+          </div>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t3-top10-caption">
+          <table class="data-table sortable-table" id="t3-top10-table">
+            <caption id="t3-top10-caption" class="sr-only">單一投開票所已領未投張數前 10 名</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num" data-type="number" aria-sort="ascending"><button type="button" class="sort-btn" commandfor="t3-top10-table" command="--sort" aria-description="可排序">排名 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t3-top10-table" command="--sort" aria-description="可排序">選舉類別 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t3-top10-table" command="--sort" aria-description="可排序">縣市／行政區／村里 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t3-top10-table" command="--sort" aria-description="可排序">所號 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t3-top10-table" command="--sort" aria-description="可排序">已領未投 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t3-top10-table" command="--sort" aria-description="可排序">總投票數 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col">出處與複製</th>
+              </tr>
+            </thead>
+            <tbody id="t3-top10-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 專題 4：全選區生死一線間 -->
+    <section id="topic-4" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">四、差一票就翻盤！全選區平手抽籤與 1–3 票生死戰</h2>
+          <p class="section-desc" id="t4-desc">載入中…</p>
+        </div>
+        <div class="pill-bar" id="t4-filter-pills" role="group" aria-label="生死戰類型篩選">
+          <button type="button" class="pill-btn is-active" data-t4-filter="all">全部 (15)</button>
+          <button type="button" class="pill-btn" data-t4-filter="tie">0 票平手抽籤 (12)</button>
+          <button type="button" class="pill-btn" data-t4-filter="close">1–3 票險勝 (3)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t4-table-caption">
+          <table class="data-table sortable-table" id="t4-table">
+            <caption id="t4-table-caption" class="sr-only">全選區平手抽籤與 1 至 3 票生死戰前 15 名</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num" data-type="number" aria-sort="ascending"><button type="button" class="sort-btn" commandfor="t4-table" command="--sort" aria-description="可排序">排名 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t4-table" command="--sort" aria-description="可排序">選舉類別 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t4-table" command="--sort" aria-description="可排序">縣市／選區 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t4-table" command="--sort" aria-description="可排序">票差 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col">對決候選人與總得票數</th>
+                <th scope="col">雙出處查證（縣表11＋縣表3）</th>
+              </tr>
+            </thead>
+            <tbody id="t4-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 專題 5：同所跨選舉雙重平手奇蹟 -->
+    <section id="topic-5" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">五、萬中選一的巧合！同一投票所同日開出「跨選舉雙重平手」</h2>
+          <p class="section-desc">排除未滿 50 票小所與單所最高票未滿 10 票的組合後，全台灣僅 4 個投票所在同一天內於 2 種不同層級的選舉同時平手。</p>
+        </div>
+      </div>
+
+      <div class="miracles-grid" id="t5-miracles-grid"></div>
+    </section>
+
+    <!-- 專題 6：六都最極端分裂投票所 -->
+    <section id="topic-6" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">六、市長投藍、議員投綠？六都最極端「分裂投票所」前 10 名</h2>
+          <p class="section-desc" id="t6-desc">載入中…</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-legend">
+          <span class="legend-item"><span class="swatch swatch-kmt"></span>市長藍營佔比（藍／藍＋綠）</span>
+          <span class="legend-item"><span class="swatch swatch-dpp"></span>區域議員藍營佔比（藍／藍＋綠）</span>
+          <span class="legend-hint">兩點距離愈遠，代表同一批選民在市長與議員的政黨分裂愈劇烈</span>
+        </div>
+        <figure class="chart-figure">
+          <div class="svg-chart-wrap" id="t6-split-chart"></div>
+          <figcaption class="sr-only">六都前 10 大分裂投票所市長與區域議員藍綠佔比對照圖</figcaption>
+        </figure>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t6-table-caption">
+          <table class="data-table sortable-table" id="t6-table">
+            <caption id="t6-table-caption" class="sr-only">六都最極端分裂投票所前 10 名明細</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num" data-type="number" aria-sort="ascending"><button type="button" class="sort-btn" commandfor="t6-table" command="--sort" aria-description="可排序">排名 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t6-table" command="--sort" aria-description="可排序">縣市／行政區／村里 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t6-table" command="--sort" aria-description="可排序">所號 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t6-table" command="--sort" aria-description="可排序">市長藍佔比 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t6-table" command="--sort" aria-description="可排序">議員藍佔比 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t6-table" command="--sort" aria-description="可排序">反差（百分點） <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col">雙出處查證</th>
+              </tr>
+            </thead>
+            <tbody id="t6-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 專題 7：開票時間極限紀錄 -->
+    <section id="topic-7" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">七、神速交卷 vs. 挑燈跨夜！全國開票完成時間極限紀錄</h2>
+          <p class="section-desc">將 18,248 所開票完成時間與直轄市長／縣市長總投票數一對一聯結，從下午 16:39 到隔日凌晨 00:08 一目了然。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-legend">
+          <span class="legend-item"><span class="swatch swatch-early"></span>最早完成前 5 所</span>
+          <span class="legend-item"><span class="swatch swatch-fast"></span>千票大所最快前 5 所</span>
+          <span class="legend-item"><span class="swatch swatch-late"></span>最晚完成前 5 所</span>
+        </div>
+        <figure class="chart-figure">
+          <div class="svg-chart-wrap" id="t7-timeline-chart"></div>
+          <figcaption class="sr-only">16 時至凌晨 0 時 15 分全國極限開票完成時間軸</figcaption>
+        </figure>
+      </div>
+
+      <div class="card" id="t7-tabs-root">
+        <div class="tabs" role="tablist" aria-label="開票時間極限榜單切換">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" tabindex="0" data-tab="earliest" id="tab-t7-earliest">
+            最早完成前 5 所 <span class="tab-count">5</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="fast1000" id="tab-t7-fast1000">
+            千票大所最快前 5 所 <span class="tab-count">5</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="latest" id="tab-t7-latest">
+            挑燈跨夜最晚前 5 所 <span class="tab-count">5</span>
+          </button>
+        </div>
+
+        <div class="tab-panel" id="panel-t7-earliest" role="tabpanel" aria-labelledby="tab-t7-earliest" tabindex="0">
+          <div class="tab-panel-inner">
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t7-earliest-caption">
+              <table class="data-table sortable-table" id="t7-earliest-table">
+                <caption id="t7-earliest-caption" class="sr-only">全國最早完成開票前 5 所</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="num" data-type="number" aria-sort="ascending"><button type="button" class="sort-btn" commandfor="t7-earliest-table" command="--sort" aria-description="可排序">排名 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t7-earliest-table" command="--sort" aria-description="可排序">縣市／行政區／村里 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t7-earliest-table" command="--sort" aria-description="可排序">所號 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="number"><button type="button" class="sort-btn" commandfor="t7-earliest-table" command="--sort" aria-description="可排序">完成時間 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t7-earliest-table" command="--sort" aria-description="可排序">總投票數（投票率） <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col">雙出處查證</th>
+                  </tr>
+                </thead>
+                <tbody id="t7-earliest-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-t7-fast1000" role="tabpanel" aria-labelledby="tab-t7-fast1000" hidden="until-found">
+          <div class="tab-panel-inner">
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t7-fast-caption">
+              <table class="data-table sortable-table" id="t7-fast1000-table">
+                <caption id="t7-fast-caption" class="sr-only">千票大所最快完成開票前 5 所</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="num" data-type="number" aria-sort="ascending"><button type="button" class="sort-btn" commandfor="t7-fast1000-table" command="--sort" aria-description="可排序">排名 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t7-fast1000-table" command="--sort" aria-description="可排序">縣市／行政區／村里 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t7-fast1000-table" command="--sort" aria-description="可排序">所號 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="number"><button type="button" class="sort-btn" commandfor="t7-fast1000-table" command="--sort" aria-description="可排序">完成時間 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t7-fast1000-table" command="--sort" aria-description="可排序">總投票數（投票率） <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col">雙出處查證</th>
+                  </tr>
+                </thead>
+                <tbody id="t7-fast1000-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-t7-latest" role="tabpanel" aria-labelledby="tab-t7-latest" hidden="until-found">
+          <div class="tab-panel-inner">
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t7-latest-caption">
+              <table class="data-table sortable-table" id="t7-latest-table">
+                <caption id="t7-latest-caption" class="sr-only">全國最晚完成開票前 5 所</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="num" data-type="number" aria-sort="ascending"><button type="button" class="sort-btn" commandfor="t7-latest-table" command="--sort" aria-description="可排序">排名 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t7-latest-table" command="--sort" aria-description="可排序">縣市／行政區／村里 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t7-latest-table" command="--sort" aria-description="可排序">所號 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="number"><button type="button" class="sort-btn" commandfor="t7-latest-table" command="--sort" aria-description="可排序">完成時間 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="num" data-type="number"><button type="button" class="sort-btn" commandfor="t7-latest-table" command="--sort" aria-description="可排序">總投票數（投票率） <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col">雙出處查證</th>
+                  </tr>
+                </thead>
+                <tbody id="t7-latest-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 專題 8：一眼秒懂梗圖數字 -->
+    <section id="topic-8" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">八、一眼秒懂的梗圖數字：1314、888、666、精準整千與整數投票率</h2>
+          <p class="section-desc" id="t8-desc">載入中…</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="pill-bar" id="t8-filter-pills" role="group" aria-label="梗圖數字分類篩選">
+          <button type="button" class="pill-btn is-active" data-t8-filter="all">全部精選</button>
+          <button type="button" class="pill-btn" data-t8-filter="district_meme">全選區 1314／888／666</button>
+          <button type="button" class="pill-btn" data-t8-filter="district_round_k">全選區整千票</button>
+          <button type="button" class="pill-btn" data-t8-filter="station_hundred_pair">市長雙整百票</button>
+          <button type="button" class="pill-btn" data-t8-filter="station_exact_turnout">精準整數投票率</button>
+          <button type="button" class="pill-btn" data-t8-filter="station_meme">市長單所 520／666</button>
+        </div>
+
+        <form id="meme-search-form" class="meme-search-form">
+          <label for="meme-search-input" class="sr-only">搜尋梗圖數字、候選人、縣市或村里</label>
+          <input
+            type="search"
+            id="meme-search-input"
+            class="meme-search-input"
+            placeholder="搜尋 1314、888、520、候選人姓名、縣市或村里…"
+          />
+          <button type="submit" class="btn btn-primary">搜尋</button>
+          <button type="button" class="btn btn-secondary" id="meme-reset-btn">重設</button>
+          <span class="result-count tabular" id="meme-count">顯示 0 筆</span>
+        </form>
+
+        <div class="table-wrap subpanel-gap" tabindex="0" role="region" aria-labelledby="t8-table-caption">
+          <table class="data-table sortable-table" id="t8-table">
+            <caption id="t8-table-caption" class="sr-only">梗圖數字與整數投票率趣味個案清單</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t8-table" command="--sort" aria-description="可排序">分類標籤 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t8-table" command="--sort" aria-description="可排序">選舉／縣市／地點 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" data-type="text"><button type="button" class="sort-btn" commandfor="t8-table" command="--sort" aria-description="可排序">對象 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" class="num" data-type="number" aria-sort="descending"><button type="button" class="sort-btn" commandfor="t8-table" command="--sort" aria-description="可排序">亮點數字 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col">詳細說明</th>
+                <th scope="col">出處與複製</th>
+              </tr>
+            </thead>
+            <tbody id="t8-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="methodology-dialog" class="story-dialog" closedby="any" aria-labelledby="method-title">
+    <h1 id="method-title" class="dialog-title">資料來源與計算口徑說明</h1>
+    <div class="dialog-body">
+      <p>本專題頁全部資料由 <code>mine_stories.py</code> 自動解析中選會公開檔案產生，不經任何人工修改：</p>
+      <ul>
+        <li><strong>明細來源</strong>：全國 9 大類選舉共 100 個 <code>縣表3-*.xls</code> 縣市投開票所明細檔、對應 <code>縣表11-*.xls</code> 結果清冊，以及 <code>全國投開票所完成時間.xls</code>（18,248 所）。</li>
+        <li><strong>章魚哥誤差口徑</strong>：限總投票數達 200 票以上之村里與單一投開票所，計算各所前兩大候選人得票率與全市最終得票率之平均絕對誤差（百分點）。</li>
+        <li><strong>極端分裂投票口徑</strong>：比對六都同一投開票所「直轄市長」與「區域直轄市議員」（排除全城原住民選區），僅納入雙方有效票皆達 200 票、議員選區同時有藍綠候選人且兩黨合計佔議員有效票達 40% 以上之所別。</li>
+        <li><strong>原檔造字說明</strong>：部分候選人姓名含中選會原始 Excel 私用區造字（例如 <code>U+E063</code>），網頁保留原字並加註字碼提示。</li>
+      </ul>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="close" class="btn btn-primary" autofocus>關閉說明</button>
+    </form>
+  </dialog>
+
+  <a href="#main-heading" class="back-to-top" id="back-to-top">↑ 回到頂部</a>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>115 年九合一選舉公開資料奇聞誌｜零外部依賴、可離線本機查證</span>
+      <span id="footer-meta">僅供公民資訊整理，所有案例均附原始 Excel 列號</span>
+    </div>
+  </footer>
+
+  <script src="stories_data.js"></script>
+  <script src="stories.js"></script>
+</body>
+</html>
