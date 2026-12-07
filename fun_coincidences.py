@@ -521,7 +521,7 @@ def detect_consecutive_ap(rows: list[StationRow]) -> dict[str, Any]:
 
 
 def run_binomial_simulations(rows: list[StationRow], n_runs: int = SIMULATION_RUNS, seed: int = SIMULATION_SEED) -> dict[str, list[int]]:
-    """以各所真實有效票與該行政區前兩名平均得票比例為基準，進行二項分佈亂數模擬。"""
+    """以各所真實有效票與該行政區前兩名平均得票比例為基準，進行二項分布亂數模擬。"""
     tw_sums: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
     for r in rows:
         acc = tw_sums[(r.county, r.township)]
@@ -693,7 +693,7 @@ def build_report(
     lines.append(
         "選舉開票數字背後，除了選民意向與政黨版圖，往往也會冒出許多讓人驚呼「怎麼可能這麼巧」的數字組合。"
         "本報告全面掃描 115 年六都直轄市長選舉 **6 個縣市明細檔、共 11,629 個投開票所**，挖掘 8 大類趣味數學巧合，"
-        "並以各投開票所真實的有效票數與行政區得票比例為基準，進行 **20 次二項分佈純隨機模擬**，看看在完全沒有任何人工介入的世界裡，這些巧合原本就會出現幾次。"
+        "並以各投開票所真實的有效票數與行政區得票比例為基準，進行 **20 次二項分布純隨機模擬**，看看在完全沒有任何人工介入的世界裡，這些巧合原本就會出現幾次。"
     )
     lines.append("")
 
@@ -785,7 +785,7 @@ def build_report(
             "巧合名稱": "8. 連續 3 所等差數列（公差 0/1/5/10）",
             "六都真實出現次數": f"{real['ap']['total_hits']} 組",
             "純隨機模擬平均次數（區間）": fmt_sim(sim["consecutive_ap"]),
-            "一句白話解讀": "全六都有上萬個連續 3 所窗口，就算不考慮地理鄰近，純隨機也會撞出好幾組完美等差。",
+            "一句白話解讀": "全六都有上萬個連續 3 所組合，就算不考慮地理鄰近，純隨機也會撞出好幾組完美等差。",
         },
     ]
     lines.append(pd.DataFrame(summary_rows).to_markdown(index=False))
@@ -832,7 +832,7 @@ def build_report(
     lines.append(pd.DataFrame(m_table).to_markdown(index=False))
     lines.append("")
     lines.append(
-        "> **陰謀論劇本 vs. 數學真相**：陰謀論會把兩張 Excel 並排截圖，宣稱「有人在後台把甲乙兩所的得票對調作票」。"
+        "> **陰謀論劇本 vs. 數學真相**：陰謀論會把兩張 Excel 並排截圖，宣稱「有人在後臺把甲乙兩所的得票對調作票」。"
         "數學真相則是經典的「生日悖論」：一個直轄市動輒兩千個投開票所，且多數投開票所的有效票都落在 600 到 900 票之間，"
         "當兩人得票都在 300 到 450 票的熱區波動時，任意兩所出現 `(x, y)` 與 `(y, x)` 的碰撞次數本來就是幾十組起跳。"
     )
@@ -948,7 +948,7 @@ def build_report(
     lines.append(pd.DataFrame(p_bonus_table).to_markdown(index=False))
     lines.append("")
     lines.append(
-        "> **陰謀論劇本 vs. 數學真相**：陰謀論會說「連票數都照著投開票所編號在填寫，根本是內定腳本」。"
+        "> **陰謀論劇本 vs. 數學真相**：陰謀論會說「連票數都照著投開票所編號在填寫，根本是內定劇本」。"
         "數學真相是：六都投開票所編號從 1 排到 2,728，而每位主要候選人在單一所的得票多落在 150 到 600 之間；"
         "當 11,629 次開票去對撞這段重疊區間，平均本來就會有 15 所左右剛好「所號等於得票」。"
     )
@@ -1224,7 +1224,7 @@ def build_report(
     lines.append(pd.DataFrame(c_table).to_markdown(index=False))
     lines.append("")
     lines.append(
-        "> **陰謀論劇本 vs. 數學真相**：陰謀論會說「連不同城市的無效票都一模一樣，根本是同一套複製貼上模板」。"
+        "> **陰謀論劇本 vs. 數學真相**：陰謀論會說「連不同城市的無效票都一模一樣，根本是同一套複製貼上範本」。"
         "數學真相是：11,629 個投開票所跨市兩兩配對共有超過 5,500 萬組比較機會；"
         "無效票通常集中在 5 到 15 票之間，因此只要雙主將票數在熱區撞上，就很容易連無效票也一起同步。"
     )
@@ -1264,7 +1264,7 @@ def build_report(
     lines.append("")
     lines.append(
         "> **陰謀論劇本 vs. 數學真相**：陰謀論會把連號三個所截出來說「這三所明顯照公差劇本在寫數字」。"
-        "數學真相是：我們一共掃描了超過 11,600 個連續三所窗口，每個窗口還同時檢驗兩位候選人、7 種指定公差，"
+        "數學真相是：我們一共掃描了超過 11,600 組連續三所，每一組還同時檢驗兩位候選人、7 種指定公差，"
         "總試驗次數超過 16 萬次；在這麼大的搜尋空間下，自然隨機也會撞出約 10 組完美等差。"
     )
     lines.append("")
@@ -1274,7 +1274,7 @@ def build_report(
     lines.append("")
     lines.append(
         "1. **純隨機模擬基準**：為避免固定比例失真，模擬時保留每一個投開票所真實的「有效票總數」與「無效票數」，"
-        "並以該所屬「行政區」的真實前兩名平均得票率作為機率參數，透過二項分佈亂數重新抽樣 20 次完整的 11,629 所六都開票，再套用完全相同的 8 項偵測邏輯計算平均與區間。"
+        "並以該所屬「行政區」的真實前兩名平均得票率作為機率參數，透過二項分布亂數重新抽樣 20 次完整的 11,629 所六都開票，再套用完全相同的 8 項偵測邏輯計算平均與區間。"
     )
     lines.append(
         "2. **100% 原始 Excel 回查**：本報告表格內列出的每一筆實例（涵蓋所有單所與多所組合），皆已由腳本重新開啟 `115年直轄市長` 原始 `.xls` 檔案，"
@@ -1374,7 +1374,7 @@ def export_coincidences_web_data(
         ("cross_twins", "7. 跨都平行宇宙（兩名與無效票全同）", "跨都平行宇宙", "對", c_res["total_pairs"], True,
          "11,629 所兩兩配對高達上億次比對，連無效票都相同的雙胞胎在隨機下也會出現數十對。"),
         ("consecutive_ap", "8. 連續 3 所等差數列（公差 0/1/5/10）", "連續 3 所等差", "組", a_res["total_hits"], True,
-         "全六都有上萬個連續 3 所窗口，就算不考慮地理鄰近，純隨機也會撞出好幾組完美等差。"),
+         "全六都有上萬個連續 3 所組合，就算不考慮地理鄰近，純隨機也會撞出好幾組完美等差。"),
     ]
     summary_comparison = []
     for key, label, short_label, unit, actual, in_chart, explain in summary_specs:
@@ -1475,7 +1475,7 @@ def export_coincidences_web_data(
             "label": "1. 鏡像對調組",
             "unit": "組",
             "count": m_res["total_combos"],
-            "conspiracy": "陰謀論會把兩張 Excel 並排截圖，宣稱「有人在後台把甲乙兩所的得票對調作票」。",
+            "conspiracy": "陰謀論會把兩張 Excel 並排截圖，宣稱「有人在後臺把甲乙兩所的得票對調作票」。",
             "truth": "一個直轄市動輒兩千個投開票所，有效票多集中在 600 到 900 票之間；當兩人得票都在熱區波動時，依生日悖論，任意兩所開出 (x, y) 與 (y, x) 本來就會自然撞出幾十組，且兩所其他候選人與有效票也完全不同。",
         },
         {
@@ -1491,7 +1491,7 @@ def export_coincidences_web_data(
             "label": "3. 站號預言家",
             "unit": "所",
             "count": p_res["total_top2"] + p_res["total_bonus"],
-            "conspiracy": "陰謀論會說「連票數或票差都照著投開票所編號填寫，根本是內定腳本」。",
+            "conspiracy": "陰謀論會說「連票數或票差都照著投開票所編號填寫，根本是內定劇本」。",
             "truth": "六都投開票所編號從 1 排到 2,728，而候選人單所最常拿到的票數落在 150 到 600 之間；當 11,629 次開票去對撞這段重疊區間，平均本來就會有十幾所剛好站號等於得票。",
         },
         {
@@ -1527,7 +1527,7 @@ def export_coincidences_web_data(
             "label": "7. 跨都平行宇宙",
             "unit": "對",
             "count": c_res["total_pairs"],
-            "conspiracy": "陰謀論會說「連不同直轄市的無效票都一模一樣，根本是同一套複製貼上模板」。",
+            "conspiracy": "陰謀論會說「連不同直轄市的無效票都一模一樣，根本是同一套複製貼上範本」。",
             "truth": "11,629 個投開票所跨市兩兩配對共有超過 5,500 萬組比較機會；無效票通常集中在 5 到 15 票之間，只要主將票數在熱區撞上，就容易連無效票也一起同步（純隨機模擬平均 59.6 對）。",
         },
         {
@@ -1536,7 +1536,7 @@ def export_coincidences_web_data(
             "unit": "組",
             "count": a_res["total_hits"],
             "conspiracy": "陰謀論會把連號三個所截圖出來說「這三所明顯照公差劇本在寫數字」。",
-            "truth": "六都共有超過 11,600 個連續三所窗口，每個窗口同時檢驗兩位候選人與 7 種指定公差，總試驗超過 16 萬次；在這麼大的搜尋空間下，純隨機也會撞出平均 6.6 組完美等差。",
+            "truth": "六都共有超過 11,600 組連續三所，每一組同時檢驗兩位候選人與 7 種指定公差，總試驗超過 16 萬次；在這麼大的搜尋空間下，純隨機也會撞出平均 6.6 組完美等差。",
         },
     ]
 
@@ -1858,7 +1858,7 @@ def main() -> None:
     print(f"  - 跨都平行宇宙：{real_cross['total_pairs']} 對")
     print(f"  - 連續站號等差：{real_ap['total_hits']} 組")
 
-    print(f"\n【步驟三：執行 {SIMULATION_RUNS} 次二項分佈純隨機模擬】")
+    print(f"\n【步驟三：執行 {SIMULATION_RUNS} 次二項分布純隨機模擬】")
     sim_metrics = run_binomial_simulations(rows, n_runs=SIMULATION_RUNS, seed=SIMULATION_SEED)
     for k, v in sim_metrics.items():
         print(f"  - {k}: {fmt_sim(v)}")
