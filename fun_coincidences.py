@@ -16,10 +16,12 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +34,7 @@ import audit_elections as ae
 
 SIX_CITY_ORDER = ["臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市"]
 OUTPUT_REPORT = Path("output/math_coincidences.md")
+WEB_DATA_PATH = Path("docs/coincidences_data.js")
 SIMULATION_RUNS = 20
 SIMULATION_SEED = 20261128
 
@@ -60,6 +63,10 @@ class StationRow:
     c2_col_idx: int
     v1: int
     v2: int
+    other_votes: int
+    other_count: int
+    third_name: str
+    third_votes: int
     valid_votes: int
     invalid_votes: int
     total_votes: int
@@ -76,6 +83,14 @@ class StationRow:
     @property
     def vote_pair_label(self) -> str:
         return f"{self.c1_name} {self.v1:,} / {self.c2_name} {self.v2:,}"
+
+    @property
+    def other_votes_label(self) -> str:
+        if self.other_count == 0:
+            return "僅 2 位候選人（無第 3 人）"
+        if self.other_count == 1:
+            return f"{self.third_name} {self.other_votes:,} 票"
+        return f"其餘 {self.other_count} 位候選人合計 {self.other_votes:,} 票（含 {self.third_name} {self.third_votes:,} 票）"
 
 
 def load_six_cities_data(base_dir: Path = Path(".")) -> tuple[list[StationRow], dict[str, tuple[str, str]]]:
@@ -104,6 +119,8 @@ def load_six_cities_data(base_dir: Path = Path(".")) -> tuple[list[StationRow], 
             reverse=True,
         )
         c1, c2 = totals[0][0], totals[1][0]
+        c3 = totals[2][0] if len(totals) >= 3 else None
+        other_cnt = max(0, len(totals) - 2)
         top2_by_county[ds.county] = (c1.name, c2.name)
 
         c_rows: list[StationRow] = []
@@ -111,6 +128,9 @@ def load_six_cities_data(base_dir: Path = Path(".")) -> tuple[list[StationRow], 
             sid = str(r["station_id"])
             if not sid.isdigit():
                 raise ValueError(f"{ds.county} 發現非整數投開票所編號: {sid}")
+            v1_val = int(r[c1.col_key])
+            v2_val = int(r[c2.col_key])
+            valid_val = int(r["valid_votes"])
             c_rows.append(
                 StationRow(
                     county=ds.county,
@@ -122,9 +142,13 @@ def load_six_cities_data(base_dir: Path = Path(".")) -> tuple[list[StationRow], 
                     c2_name=c2.name,
                     c1_col_idx=c1.col_idx,
                     c2_col_idx=c2.col_idx,
-                    v1=int(r[c1.col_key]),
-                    v2=int(r[c2.col_key]),
-                    valid_votes=int(r["valid_votes"]),
+                    v1=v1_val,
+                    v2=v2_val,
+                    other_votes=valid_val - v1_val - v2_val,
+                    other_count=other_cnt,
+                    third_name=c3.name if c3 is not None else "",
+                    third_votes=int(r[c3.col_key]) if c3 is not None else 0,
+                    valid_votes=valid_val,
                     invalid_votes=int(r["invalid_votes"]),
                     total_votes=int(r["total_votes"]),
                     eligible_voters=int(r["eligible_voters"]),
@@ -539,6 +563,10 @@ def run_binomial_simulations(rows: list[StationRow], n_runs: int = SIMULATION_RU
                 c2_col_idx=r.c2_col_idx,
                 v1=int(sim_v1[i]),
                 v2=int(sim_v2[i]),
+                other_votes=r.other_votes,
+                other_count=r.other_count,
+                third_name=r.third_name,
+                third_votes=r.third_votes,
                 valid_votes=r.valid_votes,
                 invalid_votes=r.invalid_votes,
                 total_votes=r.total_votes,
@@ -561,6 +589,8 @@ def run_binomial_simulations(rows: list[StationRow], n_runs: int = SIMULATION_RU
         a_res = detect_consecutive_ap(sim_rows)
 
         metrics["mirror_combos"].append(m_res["total_combos"])
+        for cs in m_res["county_stats"]:
+            metrics[f"mirror_city_{cs['縣市']}"].append(cs["投開票所配對組數"])
         metrics["mirror_taichung"].append(
             next(x["投開票所配對組數"] for x in m_res["county_stats"] if x["縣市"] == "臺中市")
         )
@@ -1255,6 +1285,536 @@ def build_report(
     return "\n".join(lines), cited_rows
 
 
+def _serialize_station_brief(r: StationRow) -> dict[str, Any]:
+    return {
+        "county": r.county,
+        "township": r.township,
+        "village": r.village,
+        "station_id": r.station_id,
+        "v1": r.v1,
+        "v2": r.v2,
+        "c1_name": r.c1_name,
+        "c2_name": r.c2_name,
+        "other_votes": r.other_votes,
+        "other_label": r.other_votes_label,
+        "invalid_votes": r.invalid_votes,
+        "valid_votes": r.valid_votes,
+        "total_votes": r.total_votes,
+        "eligible_voters": r.eligible_voters,
+        "source_file": r.source_file,
+        "excel_row": r.excel_row,
+    }
+
+
+def _sim_stats(vals: list[int]) -> tuple[float, int, int]:
+    return round(sum(vals) / len(vals), 1), int(min(vals)), int(max(vals))
+
+
+def export_coincidences_web_data(
+    rows: list[StationRow],
+    top2_by_county: dict[str, tuple[str, str]],
+    real: dict[str, Any],
+    sim: dict[str, list[int]],
+    out_path: Path = WEB_DATA_PATH,
+) -> list[StationRow]:
+    """輸出 docs/coincidences_data.js（window.MATH_COINCIDENCES_DATA）並回傳需回查的所有所別。"""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    web_cited: list[StationRow] = []
+
+    def cite_web(r: StationRow) -> StationRow:
+        web_cited.append(r)
+        return r
+
+    m_res = real["mirror"]
+    t_res = real["triangle"]
+    p_res = real["prophet"]
+    d_res = real["digit"]
+    s_res = real["special"]
+    nt_res = real["nt"]
+    c_res = real["cross"]
+    a_res = real["ap"]
+
+    cities_meta: list[dict[str, Any]] = []
+    for county in SIX_CITY_ORDER:
+        c_rows = [r for r in rows if r.county == county]
+        c1, c2 = top2_by_county[county]
+        cities_meta.append(
+            {
+                "county": county,
+                "stations": len(c_rows),
+                "c1_name": c1,
+                "c1_votes": sum(r.v1 for r in c_rows),
+                "c2_name": c2,
+                "c2_votes": sum(r.v2 for r in c_rows),
+                "valid_votes": sum(r.valid_votes for r in c_rows),
+                "candidate_count": c_rows[0].other_count + 2,
+                "source_file": c_rows[0].source_file,
+            }
+        )
+
+    summary_specs = [
+        ("mirror_combos", "1. 鏡像對調組 (x, y) 與 (y, x)", "鏡像對調組", "組", m_res["total_combos"], True,
+         "每都約 1,500 到 2,700 個投開票所，有效票集中在中位數附近，生日悖論讓互換組合自然大量撞見。"),
+        ("triangle_cycles", "2. 三角零和循環 (x, y)-(y, z)-(z, x)", "三角零和循環", "組", t_res["total_cycles"], False,
+         "三條邊只要都落在熱區票數帶就容易連成閉環，真實次數反而不及純隨機常見。"),
+        ("prophet_top2", "3. 站號預言家（所號＝前兩名得票）", "站號預言家", "所", p_res["total_top2"], True,
+         "六都所號橫跨 1 到 2,728，剛好涵蓋候選人單所最常拿到的幾百票區間。"),
+        ("digit_exact_rev", "4a. 同所數字完全倒轉（三位數以上）", "數字完全倒轉", "所", d_res["total_exact"], True,
+         "三位數對稱倒轉組合本來就只有幾十種可能，在 1.1 萬所中出現幾次完全符合機率。"),
+        ("digit_anagram", "4b. 同所數字相同排列組合（含倒轉）", "同數字重排", "所", d_res["total_anagram"], True,
+         "相同三個數字有 6 種排列，當兩人得票相近時自然容易撞出同組數字。"),
+        ("special_both", "5. 雙重特殊數字（兩人同時命中彩蛋）", "雙重特殊數字", "所", s_res["total_both"], True,
+         "鐵支、連號、迴文與整百合計佔了三位數不小比例，雙方同時抽中並不稀奇。"),
+        ("nt_multiples", "6a. 精準整數倍（2 倍、3 倍或 4 倍）", "精準整數倍", "所", len(nt_res["multiples"]), False,
+         "部分聚落或選區存在較強支持度落差，讓 2 倍、3 倍交界處的投開票所偶爾踩中整數倍。"),
+        ("nt_twin_primes", "6b. 雙生質數對（同所皆質數且差 2 票）", "雙生質數對", "所", len(nt_res["twin_primes"]), False,
+         "50 到 1,000 之間的雙生質數對相對稀疏，真實開出幾所純屬巧合。"),
+        ("nt_pythagorean", "6c. 畢氏三元數（可組成整數直角三角形）", "畢氏三元數", "所", len(nt_res["pythagorean"]), True,
+         "3:4:5 等經典比例在 300 至 800 票區間有很多整數倍數，開票數量夠多就會命中。"),
+        ("cross_twins", "7. 跨都平行宇宙（兩名與無效票全同）", "跨都平行宇宙", "對", c_res["total_pairs"], True,
+         "11,629 所兩兩配對高達上億次比對，連無效票都相同的雙胞胎在隨機下也會出現數十對。"),
+        ("consecutive_ap", "8. 連續 3 所等差數列（公差 0/1/5/10）", "連續 3 所等差", "組", a_res["total_hits"], True,
+         "全六都有上萬個連續 3 所窗口，就算不考慮地理鄰近，純隨機也會撞出好幾組完美等差。"),
+    ]
+    summary_comparison = []
+    for key, label, short_label, unit, actual, in_chart, explain in summary_specs:
+        s_avg, s_min, s_max = _sim_stats(sim[key])
+        summary_comparison.append(
+            {
+                "key": key,
+                "label": label,
+                "short_label": short_label,
+                "unit": unit,
+                "actual": actual,
+                "sim_avg": s_avg,
+                "sim_min": s_min,
+                "sim_max": s_max,
+                "in_chart": in_chart,
+                "plain_explain": explain,
+            }
+        )
+
+    pairs_by_county: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for p in m_res["pairs"]:
+        pairs_by_county[p["county"]].append(p)
+
+    mirror_by_county: list[dict[str, Any]] = []
+    for county in SIX_CITY_ORDER:
+        cs = next(x for x in m_res["county_stats"] if x["縣市"] == county)
+        c_meta = next(x for x in cities_meta if x["county"] == county)
+        s_avg, s_min, s_max = _sim_stats(sim[f"mirror_city_{county}"])
+        c_pairs_sorted = sorted(
+            pairs_by_county[county],
+            key=lambda p: (p["diff_votes"], p["sum_votes"]),
+            reverse=True,
+        )
+        serialized_pairs = []
+        for idx, p in enumerate(c_pairs_sorted, start=1):
+            a, b = cite_web(p["a"]), cite_web(p["b"])
+            serialized_pairs.append(
+                {
+                    "pair_no": idx,
+                    "x": p["x"],
+                    "y": p["y"],
+                    "diff_votes": p["diff_votes"],
+                    "sum_votes": p["sum_votes"],
+                    "a": _serialize_station_brief(a),
+                    "b": _serialize_station_brief(b),
+                }
+            )
+        mirror_by_county.append(
+            {
+                "county": county,
+                "c1_name": c_meta["c1_name"],
+                "c2_name": c_meta["c2_name"],
+                "station_count": c_meta["stations"],
+                "distinct_xy": cs["相異票數對數"],
+                "actual_combos": cs["投開票所配對組數"],
+                "sim_avg": s_avg,
+                "sim_min": s_min,
+                "sim_max": s_max,
+                "pairs": serialized_pairs,
+            }
+        )
+
+    single_egg_ranking = []
+    for val, cnt in s_res["single_counter"].most_common():
+        ex_row, ex_cand = s_res["single_example"][val]
+        cite_web(ex_row)
+        single_egg_ranking.append(
+            {
+                "number": val,
+                "types": classify_special(val),
+                "count": cnt,
+                "example_location": ex_row.location_label,
+                "example_cand": ex_cand,
+                "example_votes": ex_row.vote_pair_label,
+                "source_file": ex_row.source_file,
+                "excel_row": ex_row.excel_row,
+            }
+        )
+
+    fib_near_misses = []
+    for item in nt_res["near_fib"]:
+        r = cite_web(item["row"])
+        fib_near_misses.append(
+            {
+                "county": r.county,
+                "location": r.location_label,
+                "votes": r.vote_pair_label,
+                "nearest_fib": f"({item['f1']}, {item['f2']})",
+                "total_dist": item["total_dist"],
+                "source_file": r.source_file,
+                "excel_row": r.excel_row,
+            }
+        )
+
+    categories_meta = [
+        {
+            "key": "mirror",
+            "label": "1. 鏡像對調組",
+            "unit": "組",
+            "count": m_res["total_combos"],
+            "conspiracy": "陰謀論會把兩張 Excel 並排截圖，宣稱「有人在後台把甲乙兩所的得票對調作票」。",
+            "truth": "一個直轄市動輒兩千個投開票所，有效票多集中在 600 到 900 票之間；當兩人得票都在熱區波動時，依生日悖論，任意兩所開出 (x, y) 與 (y, x) 本來就會自然撞出幾十組，且兩所其他候選人與有效票也完全不同。",
+        },
+        {
+            "key": "triangle",
+            "label": "2. 三角零和循環",
+            "unit": "組",
+            "count": t_res["total_cycles"],
+            "conspiracy": "陰謀論會說「三組人馬在三個不同行政區精準配票，讓三所加總剛好打平抵銷」。",
+            "truth": "把開票所看成有向連線 x -> y，兩千條邊落在僅約 200 個常見票數節點上，純隨機連線就會自然產生數百個長度為 3 的閉環（20 次模擬平均 378.8 組，還比真實 332 組更多）。",
+        },
+        {
+            "key": "prophet",
+            "label": "3. 站號預言家",
+            "unit": "所",
+            "count": p_res["total_top2"] + p_res["total_bonus"],
+            "conspiracy": "陰謀論會說「連票數或票差都照著投開票所編號填寫，根本是內定腳本」。",
+            "truth": "六都投開票所編號從 1 排到 2,728，而候選人單所最常拿到的票數落在 150 到 600 之間；當 11,629 次開票去對撞這段重疊區間，平均本來就會有十幾所剛好站號等於得票。",
+        },
+        {
+            "key": "digit",
+            "label": "4. 同所數字倒轉",
+            "unit": "所",
+            "count": d_res["total_anagram"],
+            "conspiracy": "陰謀論會指控「這一定是計票人員看錯位數或惡意對調兩位候選人的數字」。",
+            "truth": "100 到 999 的三位數裡，三個數字各不相同就有 6 種排列方式；當兩人票數相近時，在 1.1 萬個所裡開出 7 所完全倒轉與 60 所同數字重排，幾乎與純隨機模擬（平均 6.8 與 71.0 次）一模一樣。",
+        },
+        {
+            "key": "special",
+            "label": "5. 雙重特殊數字",
+            "unit": "所",
+            "count": s_res["total_both"],
+            "conspiracy": "陰謀論會懷疑「怎麼有這麼多 333、444、520 或整百，是不是人工湊整數留下暗號」。",
+            "truth": "在 200 到 700 票之間，符合鐵支、連號、迴文、整百或諧音的數字超過 60 個，佔該區間一成以上；兩位候選人同時抽到特殊數字的機率約 1% 到 2%，在 1.1 萬所出現兩百多次再正常不過。",
+            "single_egg_ranking": single_egg_ranking,
+        },
+        {
+            "key": "number_theory",
+            "label": "6. 數論彩蛋",
+            "unit": "所",
+            "count": len(nt_res["multiples"]) + len(nt_res["twin_primes"]) + len(nt_res["pythagorean"]),
+            "conspiracy": "陰謀論可能會把 300 / 400 平方和等於 500 平方，或雙生質數與整數倍解讀為「數學暗號」。",
+            "truth": "3:4:5、5:12:13 等畢氏比例在幾百票尺度內有許多整數倍數，自然容易踩中；反而是真正稀疏的費氏數列（50 到 1,000 間僅 7 個數）雙命中掛零，正好印證開票受制於自然機率密度。",
+            "fib_single_count": nt_res["fib_single_count"],
+            "fib_both_count": len(nt_res["fib_both"]),
+            "fib_near_misses": fib_near_misses,
+        },
+        {
+            "key": "cross_city",
+            "label": "7. 跨都平行宇宙",
+            "unit": "對",
+            "count": c_res["total_pairs"],
+            "conspiracy": "陰謀論會說「連不同直轄市的無效票都一模一樣，根本是同一套複製貼上模板」。",
+            "truth": "11,629 個投開票所跨市兩兩配對共有超過 5,500 萬組比較機會；無效票通常集中在 5 到 15 票之間，只要主將票數在熱區撞上，就容易連無效票也一起同步（純隨機模擬平均 59.6 對）。",
+        },
+        {
+            "key": "consecutive_ap",
+            "label": "8. 連續站號等差",
+            "unit": "組",
+            "count": a_res["total_hits"],
+            "conspiracy": "陰謀論會把連號三個所截圖出來說「這三所明顯照公差劇本在寫數字」。",
+            "truth": "六都共有超過 11,600 個連續三所窗口，每個窗口同時檢驗兩位候選人與 7 種指定公差，總試驗超過 16 萬次；在這麼大的搜尋空間下，純隨機也會撞出平均 6.6 組完美等差。",
+        },
+    ]
+
+    records: list[dict[str, Any]] = []
+
+    def add_record(
+        cat_key: str,
+        cat_label: str,
+        subtype: str,
+        counties: list[str],
+        county_display: str,
+        location_display: str,
+        station_sort_key: int,
+        votes_display: str,
+        context_display: str,
+        primary_row: StationRow,
+        all_involved: list[StationRow],
+    ) -> None:
+        for rr in all_involved:
+            cite_web(rr)
+        ref_parts = [f"{rr.source_file} · 列 {rr.excel_row}" for rr in all_involved]
+        if len(all_involved) > 1 and len({rr.source_file for rr in all_involved}) == 1:
+            excel_ref_display = f"{primary_row.source_file} · 列 {', '.join(str(rr.excel_row) for rr in all_involved)}"
+        else:
+            excel_ref_display = " ／ ".join(ref_parts)
+        raw_search = " ".join(
+            [
+                cat_label,
+                subtype,
+                county_display,
+                location_display,
+                votes_display,
+                context_display,
+                excel_ref_display,
+            ]
+        ).lower()
+        records.append(
+            {
+                "id": len(records) + 1,
+                "category_key": cat_key,
+                "category_label": cat_label,
+                "subtype": subtype,
+                "counties": counties,
+                "county_display": county_display,
+                "location_display": location_display,
+                "station_sort_key": int(station_sort_key),
+                "votes_display": votes_display,
+                "context_display": context_display,
+                "source_file": primary_row.source_file,
+                "excel_row": int(primary_row.excel_row),
+                "excel_ref_display": excel_ref_display,
+                "search_text": raw_search,
+            }
+        )
+
+    # 1. 鏡像對調組 (122)
+    for p in sorted(m_res["pairs"], key=lambda x: (-x["diff_votes"], -x["sum_votes"], x["county"])):
+        a, b = p["a"], p["b"]
+        add_record(
+            "mirror",
+            "1. 鏡像對調組",
+            f"對調 ({p['x']}, {p['y']})",
+            [p["county"]],
+            p["county"],
+            f"A: {a.township} {a.village} 第 {a.station_id} 所 / B: {b.township} {b.village} 第 {b.station_id} 所",
+            a.station_no,
+            f"A: {a.vote_pair_label} | B: {b.vote_pair_label}",
+            f"A {a.other_votes_label}、有效 {a.valid_votes:,} / B {b.other_votes_label}、有效 {b.valid_votes:,}",
+            a,
+            [a, b],
+        )
+
+    # 2. 三角零和循環 (332)
+    for c in sorted(t_res["cycles"], key=lambda x: (-x["spread"], -x["sum_each"], x["county"])):
+        ra, rb, rc = c["a"], c["b"], c["c"]
+        add_record(
+            "triangle",
+            "2. 三角零和循環",
+            f"三所各得 {c['sum_each']:,} 票平手",
+            [c["county"]],
+            c["county"],
+            f"A:{ra.township}第{ra.station_id}所 / B:{rb.township}第{rb.station_id}所 / C:{rc.township}第{rc.station_id}所",
+            ra.station_no,
+            f"({c['xyz'][0]}, {c['xyz'][1]}) -> ({c['xyz'][1]}, {c['xyz'][2]}) -> ({c['xyz'][2]}, {c['xyz'][0]})",
+            f"各所平均總有效 {round((ra.valid_votes + rb.valid_votes + rc.valid_votes) / 3):,} 票",
+            ra,
+            [ra, rb, rc],
+        )
+
+    # 3. 站號預言家 (30)
+    for item in p_res["top2_hits"]:
+        r = item["row"]
+        add_record(
+            "prophet",
+            "3. 站號預言家",
+            item["match_type"],
+            [r.county],
+            r.county,
+            f"{r.township} {r.village} 第 {r.station_id} 所",
+            r.station_no,
+            r.vote_pair_label,
+            f"{r.other_votes_label}、無效 {r.invalid_votes}、有效 {r.valid_votes:,}",
+            r,
+            [r],
+        )
+    for item in p_res["bonus_hits"]:
+        r = item["row"]
+        add_record(
+            "prophet",
+            "3. 站號預言家",
+            f"彩蛋：{item['match_type']}",
+            [r.county],
+            r.county,
+            f"{r.township} {r.village} 第 {r.station_id} 所",
+            r.station_no,
+            r.vote_pair_label,
+            f"有效 {r.valid_votes:,}、票差 {abs(r.v1 - r.v2):,}、{r.other_votes_label}",
+            r,
+            [r],
+        )
+
+    # 4. 同所數字倒轉 (67)
+    for r in sorted(d_res["exact_rev"], key=lambda x: (-abs(x.v1 - x.v2), x.county)):
+        add_record(
+            "digit",
+            "4. 同所數字倒轉",
+            "完全倒轉鏡像數",
+            [r.county],
+            r.county,
+            f"{r.township} {r.village} 第 {r.station_id} 所",
+            r.station_no,
+            r.vote_pair_label,
+            f"數字 {r.v1} <-> {r.v2}、{r.other_votes_label}、有效 {r.valid_votes:,}",
+            r,
+            [r],
+        )
+    for r in sorted(d_res["anagram_only"], key=lambda x: (-abs(x.v1 - x.v2), x.county)):
+        add_record(
+            "digit",
+            "4. 同所數字倒轉",
+            "同數字排列組合",
+            [r.county],
+            r.county,
+            f"{r.township} {r.village} 第 {r.station_id} 所",
+            r.station_no,
+            r.vote_pair_label,
+            f"共用數字 {''.join(sorted(str(r.v1)))}、{r.other_votes_label}、有效 {r.valid_votes:,}",
+            r,
+            [r],
+        )
+
+    # 5. 雙重特殊數字 (206)
+    for item in sorted(s_res["both_hits"], key=lambda x: (-x["score"], -(x["row"].v1 + x["row"].v2))):
+        r = item["row"]
+        add_record(
+            "special",
+            "5. 雙重特殊數字",
+            f"{'+'.join(item['tags1'])} vs {'+'.join(item['tags2'])}",
+            [r.county],
+            r.county,
+            f"{r.township} {r.village} 第 {r.station_id} 所",
+            r.station_no,
+            r.vote_pair_label,
+            f"{r.other_votes_label}、無效 {r.invalid_votes}、有效 {r.valid_votes:,}",
+            r,
+            [r],
+        )
+
+    # 6. 數論彩蛋 (35)
+    for item in nt_res["multiples"]:
+        r = item["row"]
+        add_record(
+            "number_theory",
+            "6. 數論彩蛋",
+            f"精準 {item['ratio']} 倍（{item['leader']}領先）",
+            [r.county],
+            r.county,
+            f"{r.township} {r.village} 第 {r.station_id} 所",
+            r.station_no,
+            r.vote_pair_label,
+            f"{max(r.v1, r.v2)} = {item['ratio']} x {min(r.v1, r.v2)}、{r.other_votes_label}",
+            r,
+            [r],
+        )
+    for r in nt_res["twin_primes"]:
+        add_record(
+            "number_theory",
+            "6. 數論彩蛋",
+            "雙生質數對",
+            [r.county],
+            r.county,
+            f"{r.township} {r.village} 第 {r.station_id} 所",
+            r.station_no,
+            r.vote_pair_label,
+            f"({min(r.v1, r.v2)}, {max(r.v1, r.v2)}) 皆質數差 2、{r.other_votes_label}",
+            r,
+            [r],
+        )
+    for item in sorted(nt_res["pythagorean"], key=lambda x: (-x["c"], -min(x["row"].v1, x["row"].v2))):
+        r = item["row"]
+        prim = sorted(item["primitive"])
+        add_record(
+            "number_theory",
+            "6. 數論彩蛋",
+            f"畢氏三元數（{prim[0]}:{prim[1]}:{prim[2]}）",
+            [r.county],
+            r.county,
+            f"{r.township} {r.village} 第 {r.station_id} 所",
+            r.station_no,
+            r.vote_pair_label,
+            f"{r.v1}^2 + {r.v2}^2 = {item['c']}^2、{r.other_votes_label}",
+            r,
+            [r],
+        )
+
+    # 7. 跨都平行宇宙 (42)
+    for p in c_res["pairs"]:
+        a, b = p["a"], p["b"]
+        add_record(
+            "cross_city",
+            "7. 跨都平行宇宙",
+            f"總票差 {p['tot_diff']} / 選舉人差 {p['elig_diff']}",
+            [a.county, b.county],
+            f"{a.county} × {b.county}",
+            f"A:{a.county}{a.township}第{a.station_id}所 / B:{b.county}{b.township}第{b.station_id}所",
+            a.station_no,
+            f"同為 ({p['sig'][0]}, {p['sig'][1]}, 無效 {p['sig'][2]})",
+            f"A 有效 {a.valid_votes:,}（總 {a.total_votes:,}）/ B 有效 {b.valid_votes:,}（總 {b.total_votes:,}）",
+            a,
+            [a, b],
+        )
+
+    # 8. 連續站號等差 (10)
+    for item in a_res["hits"]:
+        r0, r1, r2 = item["rows"]
+        d = item["diff"]
+        d_label = "完全相等（公差 0）" if d == 0 else f"公差 {d:+d}"
+        add_record(
+            "consecutive_ap",
+            "8. 連續站號等差",
+            f"{item['cand_name']} · {d_label}",
+            [item["county"]],
+            item["county"],
+            f"{r0.township} 第 {r0.station_id}、{r1.station_id}、{r2.station_id} 所",
+            r0.station_no,
+            f"{item['cand_name']}：{item['votes'][0]} -> {item['votes'][1]} -> {item['votes'][2]}",
+            f"三所總有效票分別為 {r0.valid_votes:,}、{r1.valid_votes:,}、{r2.valid_votes:,}",
+            r0,
+            [r0, r1, r2],
+        )
+
+    taichung_stat = next(x for x in mirror_by_county if x["county"] == "臺中市")
+    payload = {
+        "meta": {
+            "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "total_stations": len(rows),
+            "total_files": len(SIX_CITY_ORDER),
+            "simulation_runs": SIMULATION_RUNS,
+            "total_coincidences": len(records),
+            "taichung_mirror_combos": taichung_stat["actual_combos"],
+            "taichung_mirror_sim_avg": taichung_stat["sim_avg"],
+            "taichung_mirror_sim_min": taichung_stat["sim_min"],
+            "taichung_mirror_sim_max": taichung_stat["sim_max"],
+            "cities": cities_meta,
+        },
+        "summary_comparison": summary_comparison,
+        "mirror_by_county": mirror_by_county,
+        "categories": categories_meta,
+        "records": records,
+    }
+
+    js_text = "window.MATH_COINCIDENCES_DATA = " + json.dumps(
+        payload, ensure_ascii=False, separators=(",", ":")
+    ) + ";\n"
+    out_path.write_text(js_text, encoding="utf-8")
+    return web_cited
+
+
 def main() -> None:
     print("【步驟一：載入 115年直轄市長 六都明細資料】")
     rows, top2_by_county = load_six_cities_data()
@@ -1303,19 +1863,27 @@ def main() -> None:
     for k, v in sim_metrics.items():
         print(f"  - {k}: {fmt_sim(v)}")
 
-    print("\n【步驟四：產出報告並執行 100% Excel 回查與用語驗證】")
+    print("\n【步驟四：產出報告與網頁資料，並執行 100% Excel 回查與用語驗證】")
     OUTPUT_REPORT.parent.mkdir(parents=True, exist_ok=True)
     md_text, cited_rows = build_report(rows, top2_by_county, real_all, sim_metrics)
     OUTPUT_REPORT.write_text(md_text, encoding="utf-8")
 
-    checked_excel = verify_station_rows_against_excel(cited_rows)
+    web_cited_rows = export_coincidences_web_data(rows, top2_by_county, real_all, sim_metrics, WEB_DATA_PATH)
+
+    checked_excel = verify_station_rows_against_excel(cited_rows + web_cited_rows)
     checked_md = verify_markdown_backrefs(md_text, rows)
-    ae.verify_no_jargon([OUTPUT_REPORT])
+
+    jargon_targets = [OUTPUT_REPORT, WEB_DATA_PATH]
+    for web_page in (Path("docs/coincidences.html"), Path("docs/coincidences.js")):
+        if web_page.exists():
+            jargon_targets.append(web_page)
+    ae.verify_no_jargon(jargon_targets)
 
     print(f"  - 報告已產出：{OUTPUT_REPORT}")
+    print(f"  - 網頁資料已產出：{WEB_DATA_PATH}")
     print(f"  - Excel 實檔回查通過：{checked_excel} 個獨立所別 100% 吻合")
     print(f"  - Markdown 文字引用回查通過：{checked_md} 筆檔名與列號 100% 吻合")
-    print("  - 白話合規檢查通過：零禁止術語與禁用詞")
+    print(f"  - 白話合規檢查通過：共 {len(jargon_targets)} 份檔案零禁止術語與禁用詞")
 
 
 if __name__ == "__main__":

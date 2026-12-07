@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="text-scale" content="scale" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("color-scheme");
+        if (saved === "light" || saved === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>115 年六都直轄市長：數學巧合圖鑑與純隨機模擬對照</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231E40AF'/><text x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif'>數</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a href="#main-heading" class="skip-link sr-only">跳至主要內容</a>
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-badge">115 六都直轄市長</span>
+        <span class="brand-title">數學巧合圖鑑</span>
+      </div>
+      <nav class="site-nav" aria-label="主要">
+        <button
+          type="button"
+          class="nav-toggle-btn"
+          id="nav-toggle-btn"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+          aria-expanded="false"
+        >
+          導覽選單
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li class="site-menu-item"><a class="site-menu-link site-menu-link-back" href="./index.html">← 返回查核總覽</a></li>
+          <li class="site-menu-item"><a class="site-menu-link" href="#sim-overview">破梗總覽</a></li>
+          <li class="site-menu-item"><a class="site-menu-link" href="#mirror-spotlight">鏡像對調破梗</a></li>
+          <li class="site-menu-item"><a class="site-menu-link" href="#coincidences-explorer">8 大巧合圖鑑</a></li>
+          <li class="site-menu-item"><a class="site-menu-link" href="#math-faq">白話科普</a></li>
+        </ul>
+      </nav>
+      <button type="button" id="theme-toggle" class="theme-btn" aria-label="切換深淺色主題">
+        <span class="theme-icon" aria-hidden="true">◐</span>
+        <span id="theme-label">深色模式</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- 區塊一：一秒破梗總覽（真實開票 vs. 20 次純隨機模擬） -->
+    <section id="sim-overview" class="section">
+      <div class="hero-block">
+        <p class="hero-eyebrow" id="hero-meta">載入資料中…</p>
+        <h1 class="hero-title" id="main-heading" tabindex="-1">六都 11,629 個投開票所的趣味數學巧合與純隨機破梗</h1>
+        <p class="hero-lead" id="hero-lead">
+          掃描 115 年六都直轄市長全部公開明細檔，找出 8 大類讓人驚呼「怎麼這麼巧」的開票組合，並以各所真實有效票與行政區得票率進行 20 次二項分佈純隨機模擬對照。
+        </p>
+        <div class="notice-bar" role="note">
+          <strong>科普說明：</strong>所有實例皆來自中選會公開明細檔並附上 1-based Excel 列號；對照結果顯示，看似驚人的「鏡像對調」、「三角閉環」與「跨都雙胞胎」幾乎都落在純隨機自然發生的區間內。
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-label">六都總投票所數</div>
+          <div class="kpi-value tabular" id="kpi-stations">—</div>
+          <div class="kpi-sub" id="kpi-stations-sub">臺北市、新北市、桃園市、臺中市、臺南市、高雄市</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">共挖出數學巧合</div>
+          <div class="kpi-value tabular" id="kpi-total-hits">—</div>
+          <div class="kpi-sub">涵蓋 8 大類趣味數字組合</div>
+        </article>
+        <a href="#mirror-spotlight" class="kpi-card kpi-link">
+          <div class="kpi-label">臺中市鏡像對調組</div>
+          <div class="kpi-value tabular" id="kpi-taichung-mirror">—</div>
+          <div class="kpi-sub" id="kpi-taichung-sub">隨機模擬預期區間載入中…</div>
+        </a>
+        <article class="kpi-card">
+          <div class="kpi-label">20 次純隨機模擬結論</div>
+          <div class="kpi-value" id="kpi-verdict">自然巧合</div>
+          <div class="kpi-sub">真實次數與純隨機分佈高度吻合</div>
+        </article>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">純隨機模擬區間 vs. 真實開票落點</h2>
+            <p class="card-desc">每列採獨立 0～上限比例尺呈現：灰色橫帶為 20 次純隨機模擬最小～最大區間，空心圓為模擬平均，實心藍點為真實開票次數。</p>
+          </div>
+        </div>
+        <div class="chart-legend range-legend">
+          <span class="legend-item"><span class="swatch swatch-sim-band"></span>純隨機模擬最小～最大區間</span>
+          <span class="legend-item"><span class="swatch swatch-sim-avg"></span>模擬平均次數</span>
+          <span class="legend-item"><span class="swatch swatch-real-dot"></span>真實開票次數</span>
+        </div>
+        <figure class="chart-figure">
+          <div class="svg-chart-wrap range-chart-wrap" id="range-chart-wrap"></div>
+          <figcaption class="sr-only">六都主要數學巧合真實次數與 20 次純隨機模擬最小至最大區間對照圖</figcaption>
+        </figure>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">8 大類巧合總對照表</h2>
+            <p class="card-desc">以各投開票所真實有效票總數與所屬行政區前兩名平均得票比例，重抽 20 次完整六都開票的統計結果。</p>
+          </div>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="sim-table-caption">
+          <table class="data-table">
+            <caption id="sim-table-caption" class="sr-only">六都真實巧合次數與 20 次純隨機模擬對照總表</caption>
+            <thead>
+              <tr>
+                <th scope="col">巧合名稱</th>
+                <th scope="col" class="num">六都真實次數</th>
+                <th scope="col" class="num">純隨機模擬平均（最小～最大）</th>
+                <th scope="col">一句白話解讀</th>
+              </tr>
+            </thead>
+            <tbody id="sim-summary-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊二：網路熱議「鏡像對調組」專屬破梗視覺區 -->
+    <section id="mirror-spotlight" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">網路熱議「鏡像對調組」破梗專區</h2>
+          <p class="section-desc">
+            同市 A 所開出 (x, y)、B 所開出 (y, x) 常被當成「對調作票」，但只要把兩所的第三名／其餘候選人票數與有效票攤開來看，就會發現兩所完全不同，且兩所相加淨增票數永遠是 0。
+          </p>
+        </div>
+        <div class="pill-bar" id="mirror-city-pills" role="group" aria-label="鏡像對調直轄市切換"></div>
+      </div>
+
+      <div class="card">
+        <div class="mirror-banner" id="mirror-banner"></div>
+        <div class="mirror-grid" id="mirror-cards-grid"></div>
+        <div class="mirror-more-wrap" id="mirror-more-wrap"></div>
+      </div>
+    </section>
+
+    <!-- 區塊三：8 大數學巧合互動圖鑑 -->
+    <section id="coincidences-explorer" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">8 大數學巧合互動圖鑑</h2>
+          <p class="section-desc">切換下方 8 個分類標籤，檢視每個巧合背後的「陰謀論寫法 vs. 數學真相」，並可依縣市與關鍵字篩選或排序查核 Excel 列號。</p>
+        </div>
+      </div>
+
+      <div class="card" id="coincidence-tabs-root">
+        <div class="tabs" id="coincidence-tabs" role="tablist" aria-label="8 大數學巧合分類"></div>
+
+        <div class="tab-panel" id="coincidence-panel" role="tabpanel" tabindex="0">
+          <div class="tab-panel-inner">
+            <div class="contrast-grid" id="contrast-grid">
+              <article class="contrast-card contrast-myth">
+                <span class="contrast-label">陰謀論會怎麼寫</span>
+                <p id="myth-text"></p>
+              </article>
+              <article class="contrast-card contrast-truth">
+                <span class="contrast-label">數學真相是什麼</span>
+                <p id="truth-text"></p>
+              </article>
+            </div>
+
+            <div class="helper-strip" id="category-helper-strip" hidden></div>
+
+            <div class="filter-bar">
+              <div class="filter-search">
+                <label for="coin-search-input" class="sr-only">關鍵字搜尋</label>
+                <input type="search" id="coin-search-input" placeholder="搜尋行政區、村里、投開票所編號、候選人票數或檔名…" />
+              </div>
+              <div class="filter-actions">
+                <div class="pill-bar" id="explorer-city-pills" role="group" aria-label="六都篩選"></div>
+                <span class="result-count tabular" id="coin-result-count" aria-live="polite">符合條件共 0 筆</span>
+                <button type="button" class="btn btn-secondary" id="coin-reset-btn">重設篩選</button>
+              </div>
+            </div>
+
+            <div id="coin-status" class="sr-only" role="status" aria-live="polite"></div>
+
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="coin-table-caption">
+              <table class="data-table" id="coin-table">
+                <caption id="coin-table-caption" class="sr-only">8 大數學巧合互動明細表</caption>
+                <thead>
+                  <tr>
+                    <th scope="col"><button type="button" class="sort-btn" data-sort="county_display" aria-description="可排序">縣市 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col"><button type="button" class="sort-btn" data-sort="subtype" aria-description="可排序">子類型 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col"><button type="button" class="sort-btn" data-sort="station_sort_key" aria-description="可排序">投開票所位置 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th scope="col">實際票數</th>
+                    <th scope="col">破梗對照（其他候選人／有效票）</th>
+                    <th scope="col"><button type="button" class="sort-btn" data-sort="excel_row" aria-description="可排序">原始檔名與 Excel 列號 <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  </tr>
+                </thead>
+                <tbody id="coin-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <div class="page-size-wrap">
+                <label for="coin-page-size">每頁筆數</label>
+                <select id="coin-page-size">
+                  <option value="15" selected>15</option>
+                  <option value="30">30</option>
+                  <option value="60">60</option>
+                </select>
+              </div>
+              <div class="page-controls">
+                <button type="button" class="btn btn-secondary" id="coin-prev-page">上一頁</button>
+                <span class="page-info tabular" id="coin-page-info">第 1 / 1 頁</span>
+                <button type="button" class="btn btn-secondary" id="coin-next-page">下一頁</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊四：白話數學科普區 -->
+    <section id="math-faq" class="section" aria-labelledby="math-faq-heading">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="math-faq-heading">白話數學科普：為什麼巧合這麼多？</h2>
+          <p class="section-desc">不用複雜公式，用生活比喻看懂為什麼萬所開票必定會撞出這些數字彩蛋。</p>
+        </div>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>為什麼 1,980 個投開票所兩兩配對高達近 200 萬組？（二維生日悖論）</summary>
+          <div class="faq-body">
+            在經典的「生日悖論」裡，只要一個房間有 23 個人，兩兩配對就有 253 種組合，兩人同天生日的機率就超過一半。換到直轄市長選舉，臺中市有 1,980 個投開票所，兩兩配對共有 <strong>1,959,210 組</strong>接近兩百萬次的比較機會！即使每位候選人的得票落在 200 到 500 票這個數百種可能的區間裡，兩百萬次配對下去，自然會撞出幾十組 <code>(x, y)</code> 與 <code>(y, x)</code> 剛好對調的組合，完全不需要人工操作。
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>什麼是「德州神槍手謬誤」（先射箭再畫靶）？</summary>
+          <div class="faq-body">
+            想像有個人對著穀倉牆壁隨意開槍，接著在彈孔最密集的地方畫上靶心，然後宣稱自己是百步穿楊的神槍手。在 11,629 個投開票所開完票之後，如果先在腦中設定「我要找鐵支、要找直角三角形、要找站號等於得票、要找連續三所差 5 票」，等於事後在整片彈孔牆上找圖案。只要把規則開得夠多，任何一份完全隨機產生的名單都會被挖出幾百個「驚人巧合」。
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>20 次純隨機模擬是怎麼跑出來的？</summary>
+          <div class="faq-body">
+            為了讓模擬貼近真實選民結構而非胡亂猜測，我們保留每一個投開票所真實的「有效票總數」與「無效票數」，並以該所屬「行政區」前兩名候選人的真實平均得票比例作為機率基準，透過二項分佈亂數重新抽樣 20 次完整的六都 11,629 所開票，再套用完全相同的 8 項偵測程式。從上方的區間對照圖可以看出，真實開票次數幾乎都安穩落在模擬的「最小～最大」自然區間內。
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>我想親自打開中選會原始 Excel 檔案查證，該怎麼看？</summary>
+          <div class="faq-body">
+            本頁每張鏡像配對卡與明細表列，都直接標註了中選會原始檔案名稱（例如 <code>縣表3-1-66000(臺中市)-...xls</code>）與 1 起算的 <code>Excel 列號</code>。只要下載中選會公開檔案並捲動到對應列號，即可核對該所兩位主將、其餘候選人與有效票數是否 100% 吻合。
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>115 年六都直轄市長選舉 · 數學巧合圖鑑與純隨機對照 · 純靜態離線可閱覽</span>
+      <span id="footer-generated">資料產出時間：—</span>
+    </div>
+  </footer>
+
+  <script src="coincidences_data.js"></script>
+  <script src="coincidences.js"></script>
+</body>
+</html>
